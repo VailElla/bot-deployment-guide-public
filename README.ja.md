@@ -1,5 +1,6 @@
 <p align="center">
-  <a href="./README.md">English</a> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <strong>日本語</strong> &nbsp;·&nbsp; <a href="./README.ko.md">한국어</a>
+  <a href="./README.md">English</a> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="./README.zh-TW.md">繁體中文</a> &nbsp;·&nbsp; <strong>日本語</strong> &nbsp;·&nbsp; <a href="./README.ko.md">한국어</a><br>
+  <a href="./README.es.md">Español</a> &nbsp;·&nbsp; <a href="./README.fr.md">Français</a> &nbsp;·&nbsp; <a href="./README.de.md">Deutsch</a> &nbsp;·&nbsp; <a href="./README.ru.md">Русский</a> &nbsp;·&nbsp; <a href="./README.pt-BR.md">Português</a>
 </p>
 
 # Windows で QQ Bot を構築する
@@ -358,7 +359,7 @@ curl.exe --fail -X POST 'http://127.0.0.1:19080/tts' -H 'Content-Type: applicati
 ##### ステージ3：WebUIデータ前処理
 
 1. WebUIのトレーニングフローでバージョンを選択し、実験名を入力し、トレーニング用`.list`ファイルと音声のルートディレクトリを指定する。該当バージョンに対応する事前学習済みモデルのディレクトリおよびGPUを指定する。実験名は個人情報を含まない一般的な名称を使用する。
-2. インターフェースの順に、テキスト分割と特徴抽出、音声自己教師あり特徴抽出、意味的トークン抽出を実行する。「ワンクリック三連」機能は一部のバージョンで提供される。インターフェースのログおよび現在のコードを確認し、古いバージョンのボタン名をすべてのバージョンの保証と見なしてはならない。
+2. インターフェースの順に、テキスト分割と特徴抽出、音声自己教師あり特徴抽出、意味的トークン抽出を実行する。3 工程をワンクリックで実行する機能は一部のバージョンで提供される。インターフェースのログおよび現在のコードを確認し、古いバージョンのボタン名をすべてのバージョンの保証と見なしてはならない。
 3. 各ステップが完了するのを待ち、エラーおよびスキップされた記録を確認する。現在の上流実装を例に、実験出力には`2-name2text`テキスト、`3-bert`、`4-cnhubert`、`5-wav32k`および`6-name2semantic`ファイルまたはスライスが含まれる可能性がある。バージョンが異なれば内容に差異がある場合がある。関連する実装は[上流WebUI](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/webui.py)を参照。
 4. 実際のトレーニングサンプルごとに、そのバージョンで必要なテキスト、音声、意味的特徴が含まれているかを確認し、空ファイルや誤った古いキャッシュがないことを確認する。中国語以外のデータについて、BERTなどの特徴が必要かどうかは、具体的なバージョンや言語によって異なり、中国語のディレクトリ数に基づいて一律に判断してはならない。
 5. トレーニングリスト、音声、ラベル付け、モデルバージョン、または前処理の依存関係を変更した後、新しい実験ディレクトリを使用するか、まずそのバージョンの規則に従ってキャッシュが依然有効であるかを確認する。古いデータの特徴をそのまま新しいデータの結果と見なしてはならない。

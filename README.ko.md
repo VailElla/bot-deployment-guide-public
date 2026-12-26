@@ -1,5 +1,6 @@
 <p align="center">
-  <a href="./README.md">English</a> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="./README.ja.md">日本語</a> &nbsp;·&nbsp; <strong>한국어</strong>
+  <a href="./README.md">English</a> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="./README.zh-TW.md">繁體中文</a> &nbsp;·&nbsp; <a href="./README.ja.md">日本語</a> &nbsp;·&nbsp; <strong>한국어</strong><br>
+  <a href="./README.es.md">Español</a> &nbsp;·&nbsp; <a href="./README.fr.md">Français</a> &nbsp;·&nbsp; <a href="./README.de.md">Deutsch</a> &nbsp;·&nbsp; <a href="./README.ru.md">Русский</a> &nbsp;·&nbsp; <a href="./README.pt-BR.md">Português</a>
 </p>
 
 # Windows에서 QQ 봇 구축하기
@@ -358,7 +359,7 @@ curl.exe --fail -X POST 'http://127.0.0.1:19080/tts' -H 'Content-Type: applicati
 ##### 단계 3: WebUI 데이터 전처리
 
 1. WebUI의 훈련 프로세스에서 버전을 선택하고 실험명을 입력하며 `.list` 및 오디오 루트 디렉터리를 설정한다. 해당 버전에 매칭되는 사전 훈련 모델 디렉터리와 GPU를 지정한다. 실험명은 개인정보가 포함되지 않은 일반명을 사용한다.
-2. 인터페이스 순서에 따라 텍스트 토큰화 및 특징 추출, 음성 자기감독 특징 추출, 의미 토큰 추출을 수행한다. 일부 버전에서는 "원클릭 삼연" 기능을 제공한다. 인터페이스 로그와 현재 코드를 확인하고, 구버전 버튼 이름을 모든 버전의 보증으로 간주하지 않는다.
+2. 인터페이스 순서에 따라 텍스트 토큰화 및 특징 추출, 음성 자기감독 특징 추출, 의미 토큰 추출을 수행한다. 일부 버전에서는 한 번의 클릭으로 세 단계를 실행하는 기능을 제공한다. 인터페이스 로그와 현재 코드를 확인하고, 구버전 버튼 이름을 모든 버전의 보증으로 간주하지 않는다.
 3. 각 단계가 완료될 때까지 기다린 후 오류 및 건너뛰어진 기록을 확인한다. 현재 상류 구현을 예로 들면, 실험 출력에는 `2-name2text` 텍스트, `3-bert`, `4-cnhubert`, `5-wav32k` 및 `6-name2semantic` 파일 또는 스플릿이 포함될 수 있다. 버전이 다르면 차이가 있을 수 있다. 관련 구현은 [상류 WebUI](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/webui.py)를 참조한다.
 4. 각 실제 훈련 샘플에 해당 버전에서 필요한 텍스트, 오디오, 의미 특징이 있는지 확인하고, 빈 파일이나 잘못된 구버전 캐시가 없는지 확인한다. 중국어가 아닌 데이터에 BERT 등의 특징이 필요한지 여부는 해당 버전과 언어에 따라 달라지며, 중국어 디렉터리 수만으로 일괄 판단할 수 없다.
 5. 훈련 목록, 오디오, 레이블, 모델 버전 또는 전처리 의존성을 변경한 후 새 실험 디렉터리를 사용하거나, 먼저 해당 버전 규칙에 따라 캐시가 여전히 유효한지 확인한다. 구 데이터 특징을 그대로 새 데이터의 결과로 간주하지 않는다.

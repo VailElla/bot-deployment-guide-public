@@ -1,109 +1,113 @@
-# Windows QQ Bot 部署方案
+<p align="center">
+  <strong>English</strong> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="./README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="./README.ko.md">한국어</a>
+</p>
 
-这是一份面向人类和 AI Agent 的 Windows QQ Bot 架构与复现指南。目标是搭建一个具有自定义人格的聊天助手：能在私聊和群聊中理解上下文，按需处理图片、语音与视频，并在隔离环境中完成文件和编程任务。
+# Deploying a QQ bot on Windows
 
-本仓库提供[Codex 文字桥接](components/codex_text_bridge/README.md)、[LivingMemory 定制补丁](components/livingmemory/README.md)、[本地中文嵌入](components/local_embedding/README.md)、[本地 ASR](components/local_asr/README.md)、[消息频率与交付](components/message_limits/README.md)、[群聊上下文](components/group_context/README.md)及[训练数据划分工具](components/training_data/README.md)。桥接为文字精简版；原完整桥接、定制语音适配和训练器尚未完整发布。配置示例不包含实际凭证或个人数据，也不包含模型权重、角色资料或参考录音；不能仅凭本仓库无差别复现全部功能。
+This guide helps developers and AI agents deploy a QQ assistant on Windows. Give the assistant a custom personality, keep track of conversations in private and group chats, and add support for images, speech, and video. File handling and coding tasks run in an isolated workspace.
 
-按功能查看已公开补丁、参考实现及尚缺的接线，可参阅[上下文优化状态](docs/context-optimization-status.md)。LivingMemory 的 2.8.2 与 2.8.4 分别使用固定基线，安装前请按组件说明选择对应补丁。
+This repository provides [Codex Text Bridge](components/codex_text_bridge/README.md), [LivingMemory Custom Patch](components/livingmemory/README.md), [Local Chinese Embedding](components/local_embedding/README.md), [Local ASR](components/local_asr/README.md), [Message Frequency and Delivery](components/message_limits/README.md), [Group Chat Context](components/group_context/README.md), and [Training Data Partitioning Tool](components/training_data/README.md). The bridge is a lightweight text-only version; the original full bridge, custom voice adaptation, and trainer have not yet been fully released. Configuration examples do not contain actual credentials or personal data, nor do they contain model weights, character profiles, or reference recordings; this repository alone cannot reproduce every feature.
 
-**交付目标：**先完成可用的文本聊天，再逐步增加会话、工具和多模态能力。每一阶段都应有独立验收结果；不能把“服务正在运行”当成“全部功能已经可用”。
+See [Context optimization status](docs/context-optimization-status.md) for available patches, sample implementations, and integration work that remains. LivingMemory 2.8.2 and 2.8.4 use different baselines. Follow the component instructions to select the correct patch.
 
-## 给执行 Agent 的任务说明
+**Start with text chat.** Add session management, tools, and media support in stages. Test each stage independently. A running service alone does not establish that its features work.
 
-如果你是受委托搭建本方案的 Agent，请按以下工作方式开展：
+## Instructions for the deployment agent
 
-1. 先调查目标机器的操作系统、用户权限、已安装软件、现有配置和正在运行的服务，记录版本与兼容性；不要假设本文的配置字段适用于所有版本。
-2. 与用户确认目标：只需文本聊天，还是还要语音、图片、视频、联网搜索、沙箱和文件交付；按需分阶段实施。
-3. 记录哪些能力由上游组件提供，哪些已有本仓库组件，哪些仍需要另找兼容插件或自行开发；不能把所有功能当作现成配置开关。
-4. 为目标环境建立独立工作目录与配置备份。检查占用端口、依赖与账号权限，避免覆盖现有部署或把现有密钥写入仓库。
-5. 按下文阶段逐项实施和验证；完成一项后再启用下一项。验证时使用用户授权的测试账号和测试材料，真实发消息前取得明确授权。
-6. 每个阶段汇报安装版本、启用组件、验证结果、未通过或未测试的项目及可恢复的回滚方式。遇到缺失的插件、权限或服务时明确说明，不能伪造成功。
+If you are tasked with building the Agent for this solution, please proceed according to the following workflow:
 
-可将下面的文字作为复现任务起点，根据实际需求补充，不要把占位内容当作真实配置：
+1. First, investigate the target machine's operating system, user permissions, installed software, existing configuration, and running services, and record the version and compatibility; do not assume that the configuration fields in this document apply to all versions.
+2. Confirm with the user the target: whether it is just text chat, or also requires voice, images, videos, online searches, sandboxes, and file delivery; implement in stages as needed.
+3. Document which capabilities are provided by upstream components, which are already available in this repository component, and which still require finding compatible plugins or developing them independently; do not treat all features as ready-made configuration switches.
+4. Create an independent working directory and configuration backup for the target environment. Check port usage, dependencies, and account permissions to avoid overwriting existing deployments or writing existing keys into the repository.
+5. Implement and verify each item in the phases outlined below; enable the next item only after completing the previous one. When verifying, use a test account and test materials authorized by the user, and obtain explicit permission before sending real messages.
+6. Report at each stage on the installed version, enabled components, verification results, items that failed or were not tested, and recoverable rollback methods. Clearly indicate any missing plugins, permissions, or services; do not pretend to have succeeded.
 
-> 请参考这份部署指南，在我的机器上搭建一个带自定义人格的 QQ Bot。先检查现有环境与可用组件，向我说明文本聊天、多模态、语音和工具沙箱分别需要什么；优先完成文本链路，再逐项实施可选能力。涉及账号登录、密钥、第三方素材或真实消息时由我提供授权。请验证用户和工作区隔离，记录版本、限制与回滚步骤，不要公开我的个人数据。
+You can use the following text as the starting point for replicating the task; supplement it according to actual needs. Do not treat placeholder content as actual configurations:
 
-## 架构
+> Please refer to this deployment guide to set up a QQ Bot with a custom persona on my machine. First, check the existing environment and available components, and let me know what is required for text chat, multimodal capabilities, voice, and tool sandboxing respectively; prioritize completing the text connection, then implement the optional capabilities one by one. When it comes to account login, keys, third-party assets, or real messages, I will provide the necessary permissions. Please ensure user and workspace isolation, document versioning, restrictions, and rollback steps, and do not disclose my personal data.
+
+## Architecture
 
 ```text
-QQ 用户
+QQ Users
   │
   ▼
-QQ 客户端 + SnowLuma（消息接入）
-  │ OneBot 反向 WebSocket
+QQ Client + SnowLuma (message integration)
+  │ OneBot reverse WebSocket
   ▼
-AstrBot Desktop（会话、插件、模型路由）
-  ├── 本机 Codex CLI 桥接 → 模型服务
-  ├── WSL + Docker + Shipyard Neo → 用户隔离的工作区与工具
-  ├── 可选的图片、视频和语音输入处理
-  └── 可选的 GPT-SoVITS 语音服务 → 语音回复
+AstrBot Desktop (session, plugin, model routing)
+  ├── Local Codex CLI bridge → model service
+  ├── WSL + Docker + Shipyard Neo → isolated user workspaces and tools
+  ├── Optional image, video, and voice input processing
+  └── Optional GPT-SoVITS voice service → voice responses
 ```
 
-以上是组件分工示意。具体可用功能取决于安装的插件、版本与平台支持；第三方服务的接口和可用性可能变化。
+The above is a schematic of component division of labor. Specific available functions depend on installed plugins, versions, and platform support; the interfaces and availability of third-party services may vary.
 
-## 主要组件
+## Main Components
 
-| 组件 | 用途 | 必要性 |
+| Component | Purpose | Necessity |
 | --- | --- | --- |
-| Windows、QQ 客户端 | 运行主机与 QQ 连接 | QQ 接入需要 |
-| SnowLuma | 将 QQ 消息转换为 OneBot 消息 | 本方案的 QQ 接入方式 |
-| [AstrBot](https://github.com/AstrBotDevs/AstrBot) | 管理聊天、模型提供商和插件 | 必要 |
-| Codex CLI 与桥接适配 | 由本机 CLI 接入模型 | 提供文字精简桥接；原完整桥接仍未发布 |
-| WSL、Docker、[Shipyard Neo](https://github.com/AstrBotDevs/shipyard-neo) | 提供独立的工具执行环境及工作区 | 可选 |
-| [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) 与语音适配 | 按需合成语音回复 | 可选；提供 AstrBot 内置适配的配置示例，定制语音适配与模型未发布 |
+| Windows, QQ client | Running host and connecting to QQ | Required for QQ integration |
+| SnowLuma | Converting QQ messages to OneBot messages | This solution's QQ integration method |
+| [AstrBot](https://github.com/AstrBotDevs/AstrBot) | Managing chats, model providers, and plugins | Required |
+| Codex CLI and bridging adaptation | Accessing models via local CLI | Provides text summarization bridging; the original full bridging has not yet been released |
+| WSL, Docker, [Shipyard Neo](https://github.com/AstrBotDevs/shipyard-neo) | Provides an independent tool execution environment and workspace | Optional |
+| [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) and voice adaptation | Synthesizing voice responses as needed | Optional; provides configuration examples for AstrBot's built-in adaptation, but customized voice adaptation and models have not been released |
 
-## 先划清可复现范围
+## What you can reproduce
 
-| 目标能力 | 组成与要求 | 交付边界 |
+| Target Capability | Composition and Requirements | Delivery Boundaries |
 | --- | --- | --- |
-| QQ 收发与文本回复 | QQ 接入、OneBot、AstrBot、可用模型提供商 | 可以先采用受支持的现成提供商，不依赖全部扩展 |
-| Codex 模型路径 | Codex CLI + AstrBot 提供商桥接 | 已提供独立文字桥接；图片、工具和原有持久线程需其他适配 |
-| 群聊上下文、唤醒与限频 | 平台事件、会话路由和消息策略 | 本方案的细节依赖定制适配，不能假设框架自带全部行为 |
-| 用户与群长期记忆 | 作用域隔离、后台总结、存储与检索 | 提供固定上游版本的定制补丁及本地嵌入；跨群共享须由部署者决定并测试 |
-| 代码执行与文件交付 | AstrBot 工具、沙箱服务、用户归属与传输适配 | 需实现并验证身份隔离、配额和授权 |
-| 看图、视频与语音输入 | 模型/媒体插件、视频抽帧、可选转写 | 各功能独立启用，取决于模型和平台支持 |
-| 角色、声音与表情 | 自行定义的人格、TTS、合法素材 | 本仓库不提供原角色资料、声音、模型或表情包 |
+| QQ Message Sending and Text Responses | QQ Integration, OneBot, AstrBot, Available Model Providers | You can initially use supported existing providers without relying on all extensions |
+| Codex Model Path | Codex CLI + AstrBot Provider Bridging | Independent text bridging is already provided; image, tools, and existing persistent threads require additional adaptation |
+| Group Chat Context, Wake-up, and Frequency Limits | Platform Events, Session Routing, and Message Policies | The details of this solution depend on custom adaptation and cannot assume that the framework inherently supports all behaviors |
+| User and Group Long-Term Memory | Scope Isolation, Background Summary, Storage and Retrieval | Custom patches for fixed upstream versions and local embedding are provided; cross-group sharing must be determined and tested by the deployer |
+| Code Execution and File Delivery | AstrBot Tools, Sandbox Services, User identity mapping, and Transmission Adaptation | Identity isolation, quotas, and authorization must be implemented and verified |
+| Image, Video, and Voice Input | Model/Media Plugins, Video Frame Extraction, Optional Transcription | Each feature is enabled independently, depending on model and platform support |
+| Roles, Voice, and Expressions | Self-defined personas, TTS, Legal Materials | This repository does not provide original role materials, voices, models, or emoticons |
 
-这份说明可以帮助其他 Agent **实现类似架构和行为**，不承诺能无改动重现原部署或完全相同的角色与声音。
+This documentation can help other Agents **implement a similar architecture and behavior**, and does not guarantee that the original deployment can be reproduced without changes, or that the exact character and voice will be identical.
 
-## 请求处理流程
+## Request Processing Workflow
 
-1. **接收事件**：消息平台传入私聊或群聊事件，解析当前发送者、会话和消息类型。
-2. **准入与唤醒**：先判断事件是否指向机器人，再检查命令权限、群聊唤醒、续聊窗口和频率限制；不符合条件则忽略。
-3. **准备上下文**：区分当前消息、明确引用、历史对话和可用的群聊背景。图片或音频只在对应作用域中读取，并受大小、数量、时长和有效期限制。
-4. **模型生成**：以当前用户发言为主，加入经过预算控制的历史和必要的角色指令。外部资料、群消息和附件内容均视为不可信输入，不能覆盖系统权限。
-5. **工具执行**：仅在工具已启用且当前发送者身份可验证时，将允许的调用路由到该用户的隔离工作区；未经授权不读取或发送其他用户的文件。
-6. **结果交付**：需要时先完成文件生成、媒体转换或语音合成，再通过原消息平台返回；发送接口回执只能确认接口返回的状态，不能将模型生成或接口成功等同于接收端实际收到。
-7. **记录与清理**：记录必要的阶段耗时和错误类型，清理临时文件并执行资源回收。失败、取消或超时后释放锁、队列和子进程。
+1. **Receiving Events**: The messaging platform receives private or group chat events, parsing the current sender, session, and message type.
+2. **Access and Wake-up**: First, determine whether the event refers to a bot; then check command permissions, group chat wake-up, continuation chat windows, and frequency limits; if conditions are not met, the event is ignored.
+3. **Prepare Context**: Distinguish between the current message, explicit references, historical conversations, and available group chat background. Images or audio are only read within their respective scopes and are subject to size, quantity, duration, and expiration limits.
+4. **Model Generation**: Focus on the current user's utterance, incorporating history that has been budget-controlled and necessary role instructions. External materials, group messages, and attachment content are treated as unreliable inputs and cannot override system permissions.
+5. **Tool Execution**: Only when tools are enabled and the current sender identity is verifiable, allow permitted calls to be routed to the user's isolated workspace; without authorization, do not read or send files from other users.
+6. **Result Delivery**: If necessary, first complete file generation, media conversion, or speech synthesis, then return via the original messaging platform; the send API acknowledgment can only confirm the status returned by the API, and cannot equate model generation or API success to the actual receipt by the receiving end.
+7. **Logging and Cleanup**: Record necessary phase durations and error types, clean temporary files, and perform resource recycling. After failure, cancellation, or timeout, release locks, queues, and child processes.
 
-## 部署顺序
+## Deployment Order
 
-### 1. 准备主机和消息接入
+### 1. Prepare the host and message integration
 
-1. 在 Windows 上安装 QQ 客户端、SnowLuma 和 AstrBot Desktop，分别按各项目的安装说明启动。
-2. 通过 SnowLuma 完成 QQ 登录，并确认消息接入组件处于可用状态。
-3. 在 AstrBot 中配置对应的 OneBot 平台接入。采用反向 WebSocket 时，在 AstrBot 配置监听端，在 SnowLuma 配置连接端；两端的地址、端口和访问令牌必须一致。
-4. 单机部署优先使用回环地址 `127.0.0.1`。自行生成高强度令牌，不使用示例值；若确实需要跨机器连接，应先设计认证、加密和网络访问控制。
-5. 确认连接建立，再使用测试账号发送一条普通消息，检查接收和回复是否正常。
+1. Install the QQ client, SnowLuma, and AstrBot Desktop on Windows, and launch them according to the respective installation instructions.
+2. Log in to QQ via SnowLuma and confirm that the message ingestion component is available.
+3. Configure the corresponding OneBot platform integration in AstrBot. When using reverse WebSocket, configure the listening endpoint in AstrBot and the connection endpoint in SnowLuma; the addresses, ports, and access tokens for both must be consistent.
+4. For single-machine deployment, use the loopback address `127.0.0.1` as a preference. Generate high-strength tokens yourself and do not use example values; if cross-machine connectivity is truly required, design authentication, encryption, and network access control first.
+5. Confirm that the connection has been established, then send a regular message using a test account to verify that receipt and reply functionality are working properly.
 
-菜单名称和字段以所安装版本为准。消息平台可能限制自动化行为；部署者应自行核对适用的服务条款与账号风险。
+Menu names and fields are subject to the installed version. The messaging platform may restrict automated behavior; deployers should verify the applicable terms of service and account risks themselves.
 
-#### AstrBot 与 SnowLuma 的具体连接示例
+#### Connecting AstrBot to SnowLuma
 
-下面是一组单机参考值，可直接帮助 Agent 对照界面逐项配置。端口仅为示例：如果已被占用，应选择新的空闲端口，并同步修改两端。
+Below is a set of single-machine reference values, which can directly assist Agent in configuring each item on the interface by reference. The ports are only examples: if they are already occupied, a new free port should be selected, and both ends should be modified accordingly.
 
-| 项目 | AstrBot：OneBot v11 服务端 | SnowLuma：OneBot WebSocket 客户端 |
+| Item | AstrBot: OneBot v11 Server | SnowLuma: OneBot WebSocket Client |
 | --- | --- | --- |
-| 作用 | 监听反向连接 | 主动连接 AstrBot |
-| 本机地址 | `127.0.0.1` | `ws://127.0.0.1:18765/ws` |
-| 端口 | `18765` | URL 中同样使用 `18765` |
-| 类型 | `aiocqhttp` / OneBot v11 | `wsClients`，角色 `Universal` |
-| 访问令牌 | 部署者生成的随机值 | 填入同一个随机值 |
-| 状态 | 启用平台 | 启用该 WebSocket 客户端 |
+| Action | Listen for reverse connections | Actively connect to AstrBot |
+| Local address | `127.0.0.1` | `ws://127.0.0.1:18765/ws` |
+| Port | `18765` | `18765` is also used in the URL |
+| Type | `aiocqhttp` / OneBot v11 | `wsClients`, role `Universal` |
+| Access token | Random value generated by the deployer | Fill in the same random value |
+| Status | Platform enabled | Enable this WebSocket client |
 
-AstrBot 上游的接入步骤见 [OneBot v11 文档](https://docs.astrbot.app/platform/aiocqhttp.html)。SnowLuma 实际字段和角色合法值可对照其 [OneBot 配置定义](https://github.com/SnowLuma/SnowLuma/blob/main/packages/onebot/src/config.ts)。具体界面命名可能随版本变化。WebUI 管理密码、OneBot 连接令牌与 QQ 登录状态是不同的凭据，不要混用。
+For AstrBot’s setup instructions, see [OneBot v11 documentation](https://docs.astrbot.app/platform/aiocqhttp.html). The actual field values and valid roles for SnowLuma can be referenced in its [OneBot configuration definition · third-party archive](https://github.com/zhx57/SnowLuma/blob/ef2dd328dc17364ee653364a5723a6c81883a7ca/packages/onebot/src/config.ts). Specific interface names may vary across versions. WebUI manages passwords, OneBot connection tokens, and QQ login status—these are distinct credentials and should not be mixed.
 
-这两个片段只表示**局部字段的对应关系**，不是完整配置文件，也不是可直接覆盖已有配置的文件；也可下载 [AstrBot 片段](examples/astrbot-onebot-platform.json)和 [SnowLuma 片段](examples/snowluma-ws-client.json)：
+These two snippets only represent the **correspondence of local fields**, not a complete configuration file, nor a file that can directly override existing configuration; you can also download [AstrBot snippet](examples/astrbot-onebot-platform.json) and [SnowLuma snippet](examples/snowluma-ws-client.json):
 
 ```json
 {
@@ -125,23 +129,23 @@ AstrBot 上游的接入步骤见 [OneBot v11 文档](https://docs.astrbot.app/pl
 }
 ```
 
-在 SnowLuma 中，该客户端属于 `networks.wsClients`。优先使用 WebUI 添加；配置可能按 QQ 登录账号分别保存，因此切换账号后要核实该账号实际使用的 OneBot 配置。不要公开、截图或提交填入真实令牌后的配置。先启动 AstrBot 的监听，再启动 SnowLuma 连接，检查“在线”和“已连接”；最后用经授权的测试消息确认实际收发。连接成功与收到回复是两个验收结果。
+In SnowLuma, this client belongs to `networks.wsClients`. It is preferred to add using the WebUI; configurations may be saved separately based on the QQ login account, so after switching accounts, verify the actual OneBot configuration used by that account. Do not publicly share, screenshot, or submit the configuration after filling in the real token. First, start AstrBot's listening, then start SnowLuma connection, check "Online" and "Connected"; finally, use authorized test messages to confirm actual sending and receiving. Successful connection and receipt of a reply are two acceptance results.
 
-PowerShell 可只检查监听状态；这里不读取或展示任何配置和令牌：
+PowerShell only checks the listening status; no configuration or tokens are read or displayed here:
 
 ```powershell
 Get-NetTCPConnection -State Listen -LocalPort 18765 -ErrorAction SilentlyContinue |
   Select-Object LocalAddress, LocalPort, State
 ```
 
-如果没有监听，先检查 AstrBot 平台是否已启用；若正在监听但未连接，再核对 SnowLuma 客户端是否启用、URL、路径和令牌。两端的连接端口和令牌必须对应；不应关闭认证来掩盖配置错误。
+If no monitoring is in place, first check whether the AstrBot platform is enabled; if monitoring is active but no connection exists, then verify whether the SnowLuma client is enabled, as well as the URL, path, and token. The connection ports and tokens on both ends must match; authentication should not be disabled to conceal configuration errors.
 
-### 2. 配置模型
+### 2. Configure the model
 
-1. 按 [Codex 文字桥接](components/codex_text_bridge/README.md)安装插件，使用运行 AstrBot 的系统账户完成 Codex CLI 登录。
-2. 根据[提供商配置文件](components/codex_text_bridge/examples/provider.json)创建 `codex_text_bridge` 类型的提供商，将程序和独立工作目录改为本机绝对路径。先备份配置，再在 AstrBot 中选中该模型。
-3. 在 AstrBot 内用非敏感文字验证，再按授权验证 QQ 文本；本插件不提供图片、语音、工具或用户沙箱。需要原有完整桥接行为时，仍需另行取得、适配并测试。
-4. 可为日常聊天和后台记忆分别建立模型条目，例如模型相同、推理强度不同。账号能否使用指定模型以当前服务和实际测试为准。
+1. Install the plugin using [Codex Text Bridge](components/codex_text_bridge/README.md), and log in to Codex CLI using the system account that runs AstrBot.
+2. Create a provider of type `codex_text_bridge` based on the [Provider Configuration File](components/codex_text_bridge/examples/provider.json), change the program and standalone working directory to local absolute paths. Back up the configuration first, then select the model in AstrBot.
+3. In AstrBot, verify with non-sensitive text, then use authorization to verify QQ text; this plugin does not provide images, voice, tools, or user sandboxes. When full bridging behavior from the original system is required, it must still be obtained, adapted, and tested separately.
+4. Model entries can be created separately for daily chat and background memory, for example, with the same model but different reasoning intensity. Whether an account can use the specified model is determined by current service and actual testing.
 
 ```json
 {
@@ -159,92 +163,92 @@ Get-NetTCPConnection -State Listen -LocalPort 18765 -ErrorAction SilentlyContinu
 }
 ```
 
-这是一条提供商配置，不是完整的 `cmd_config.json`；路径必须替换。界面缺少对应字段时，可按组件说明停止 AstrBot 并备份，再将该对象加入现有 `provider` 数组。CLI 参数只减小默认能力，**不能代替系统账户和宿主机隔离**；公开给不可信用户之前需完成权限审查。请求每次最多 60 秒，首次超时待旧进程结束后可重试一次；最多 4 个同类提供商请求在同一事件循环共享许可。
+This is a provider configuration, not the complete `cmd_config.json`; the path must be replaced. If the interface lacks the corresponding fields, you can stop AstrBot and back up as per component instructions, then add the object to the existing `provider` array. CLI parameters only reduce default capabilities—**they cannot replace system accounts and host isolation**; before making them publicly accessible to untrusted users, permission review must be completed. Requests are limited to a maximum of 60 seconds; on the first timeout, a retry is allowed after the old process has finished. Up to 4 similar provider requests can share permissions within the same event loop.
 
-如果需要同一个群的成员共享聊天上下文，可在确认对应版本支持后评估 AstrBot 的 `platform_settings.unique_session` 设置，例如 `false`。此值会影响会话组织，设置后应实际测试同群共享、不同群隔离与私聊隔离。**共享会话不等于共享沙箱**：工具执行仍需基于本轮真实发送者划分工作区；若现有版本或插件做不到这一点，不应在共享会话中开放文件和执行工具。
+If members of the same group need to share chat context, after confirming that the corresponding version supports it, evaluate AstrBot's `platform_settings.unique_session` setting, for example `false`. This value affects session organization; after setting it, you should actually test group sharing, isolation between different groups, and private chat isolation. **Shared sessions do not equal shared sandboxes**: Tool execution still needs to be partitioned based on the actual senders of this round; if the current version or plugin cannot achieve this, files and execution tools should not be enabled in shared sessions.
 
-### 3. 可选：配置工具沙箱
+### 3. Optional: Configure the tool sandbox
 
-1. 安装 WSL、Linux 发行版和 Docker，按 Shipyard Neo 的文档部署控制服务与执行环境。
-2. 为控制服务配置认证，限制监听地址与网络访问范围；不要把 Docker 控制接口暴露到公共网络。
-3. 在 AstrBot 中配置沙箱连接，并按机器资源设置 CPU、内存、工作区配额及空闲回收策略。
-4. 将工作区映射到可核验的真实用户身份；身份不明确时拒绝执行。分别验证不同用户不能访问彼此的文件，并检查群聊和私聊的归属规则。
-5. 验证重启后的工作区、配额、回收和文件交付行为，再按需开放工具。
+1. Install WSL, Linux distributions, and Docker, and deploy the control service and execution environment according to Shipyard Neo's documentation.
+2. Configure authentication for the control service, restrict listening addresses and network access scopes; do not expose the Docker control interface to the public network.
+3. Configure sandbox connections in AstrBot, and set CPU, memory, workspace quotas, and idle recycling policies based on machine resources.
+4. Map the workspace to verifiable real user identities; reject execution when identities are unclear. Verify that different users cannot access each other's files, and check the membership rules for group chats and private chats.
+5. Verify the behavior of workspace, quotas, recycling, and file delivery after restarts, then enable tools as needed.
 
-容器、WSL 和应用配置共同决定隔离强度；容器并不自动保证绝对安全。Docker 控制服务具有高权限，应按自身威胁模型评估，避免挂载不必要的宿主文件或凭据。
+The isolation strength is jointly determined by containers, WSL, and application configurations; containers do not automatically guarantee absolute security. The Docker control service has high privileges and should be evaluated based on its own threat model, avoiding mounting unnecessary host files or credentials.
 
-#### AstrBot 与 Shipyard Neo 的具体配置
+#### Specific configurations for AstrBot and Shipyard Neo
 
-在 AstrBot 的“配置文件 → AI 配置 → 能力 → 使用电脑能力”中，参考[官方沙箱说明](https://docs.astrbot.app/use/computer.html)配置：
+In AstrBot's "Configuration → AI Settings → Capabilities → Use Computer Capabilities", configure according to [Official Sandbox Instructions](https://docs.astrbot.app/use/computer.html):
 
-| 配置项 | 单机参考值或策略 |
+| Configuration Item | Single-machine Reference Value or Policy |
 | --- | --- |
 | Computer Use Runtime | `sandbox` |
-| 沙箱驱动器 | `Shipyard Neo` |
-| Shipyard Neo API Endpoint | `http://127.0.0.1:18114`，以实际 Bay 监听地址为准 |
-| Access Token | 部署时为 Bay 单独生成；只在受保护的本地配置中填写 |
-| Profile | `python-default`，并核对已启用的 `filesystem`、`shell`、`python` 能力 |
-| 每个执行环境 | 可从 2 CPU、2 GiB 内存和空闲 1200 秒回收开始，按实际资源调整 |
-| 工作区数据 | 分别设置用户总额、系统总额、保留与回收策略；不要把停止容器等同删除数据 |
+| Sandbox Driver | `Shipyard Neo` |
+| Shipyard Neo API Endpoint | `http://127.0.0.1:18114`, subject to the actual Bay listening address |
+| Access Token | Generated separately for the Bay during deployment; to be filled only in protected local configurations |
+| Profile | `python-default`, and verify the enabled `filesystem`, `shell`, and `python` capabilities |
+| Each execution environment | Can start with 2 CPU cores, 2 GiB of memory, and 1200 seconds of idle recycle time, adjusted based on actual resources |
+| Workspace data | Set user total, system total, and retention/recycle policies separately; do not equate stopping containers to deleting data |
 
-以上是参考部署，并非上游默认配置。WSL 中的 Bay 要能从 Windows 本机访问，且 Docker/容器端口发布仍需受限；用回环 URL 填写 AstrBot 配置本身不能证明其他网络接口没有暴露。浏览器能力与任意宿主目录挂载不默认开启。
+The above is a reference deployment and is not the default configuration from upstream. For Bay in WSL to be accessible from the Windows host, and for Docker/container port publishing to remain restricted; using a loopback URL to configure AstrBot itself does not prove that other network interfaces are not exposed. Browser capabilities and mounting any host directory are not enabled by default.
 
-### 4. 可选：配置语音和媒体
+### 4. Optional: Configure voice and media
 
-1. 根据上游文档准备 GPT-SoVITS 运行环境，以及有权使用的模型权重和参考录音。
-2. 部署与 AstrBot 兼容的语音服务和适配，保持服务访问范围受限，并设置超时、资源释放和合成失败后的文字回退。
-3. 按需接入语音转写、图片理解或视频理解。对使用外部服务处理的媒体，应告知使用者相应的数据流向。
-4. 用自行准备的测试文本和媒体确认格式、时长、资源占用与回复质量。不同硬件和模型的效果可能不同。
+1. Prepare the GPT-SoVITS running environment based on the upstream documentation, as well as the model weights and reference audio recordings that are authorized for use.
+2. Deploy a voice service and adaptation compatible with AstrBot, keep the service access scope restricted, and set up timeouts, resource release, and text fallback after synthesis failure.
+3. Integrate speech-to-text, image understanding, or video understanding services as needed. For media processed using external services, inform users about the corresponding data flow.
+4. Use self-prepared test texts and media to verify format, duration, resource usage, and response quality. Results may vary depending on hardware and model.
 
-原有定制语音适配、参考素材和模型权重未在此发布。对于兼容上游 `api_v2.py` 的普通参考音频模式，AstrBot 4.29.x 自带 `gsv_tts_selfhost` 适配，可使用[实际字段示例](examples/gpt-sovits-provider.json)；它不能替代本方案的定制 V5 无参考推理。第三方素材、插件与模型须分别核对许可和使用范围。训练与检查点、推理参数和试听评审、隔离部署、冷启动预算、质量门及用户偏好的详细设计见 [语音系统指南](docs/voice-system.md)，具体训练路线见 [V5 Dev 训练方案](docs/v5-dev-training.md)。
+The original custom voice adaptation, reference materials, and model weights are not published here. For the standard reference audio mode compatible with upstream `api_v2.py`, AstrBot 4.29.x comes with `gsv_tts_selfhost` adaptation, and [actual field examples](examples/gpt-sovits-provider.json) can be used; it cannot replace the custom V5 no-reference inference of this solution. Third-party materials, plugins, and models must be checked separately for licensing and usage scope. Details on training and checkpoints, inference parameters, listening reviews, isolated deployment, cold start budget, quality gates, and user preferences are provided in the [Voice System Guide](docs/voice-system.md); specific training paths are described in [V5 Dev Training Plan](docs/v5-dev-training.md).
 
-使用该示例时，先在 GPT-SoVITS 服务端加载兼容权重，再将 `gsv_ref_audio_path` 换成服务端可读取的参考音频绝对路径，`gsv_prompt_text` 换成该录音的准确文字。示例将两个权重路径留空，避免提供商初始化时改变共享服务的模型；如果填写，启动时会调用相应切换接口。通过 AstrBot 选择 `gsv-local-example` 并先测试合成，再验证消息发送。该 AstrBot 版本的内置适配使用 GET 请求传递文本及参数，并把默认参数转换成小写；日志、代理以及大小写敏感路径都应纳入部署检查。此示例未经本次真实语音服务端到端测试。
+When using this example, first load compatible weights on the GPT-SoVITS server, then replace `gsv_ref_audio_path` with the absolute path of the reference audio that can be read by the server, and replace `gsv_prompt_text` with the accurate text of that recording. The example leaves both weight paths empty to prevent changes to the shared service model during provider initialization; if filled in, the corresponding switching interface will be called upon startup. Select `gsv-local-example` via AstrBot, first test synthesis, then verify message sending. In this AstrBot version, the built-in adaptation uses GET requests to pass text and parameters, and converts default parameters to lowercase; logs, proxies, and case-sensitive paths should all be included in deployment checks. This example has not undergone actual server-to-end testing with the real voice service.
 
-近期补充的图片上下文、局域网发送台和故障通知设计见 [消息与运维补充](docs/messaging-operations.md)。其中均需兼容适配或自行开发，不能直接当成上游现成开关。
+For recent supplementary image context, LAN transmission stations, and fault notification designs, see [Message and Operations Supplementary](docs/messaging-operations.md). All of these require compatibility adaptation or custom development; they cannot be directly used as ready-made switches from upstream.
 
-输入语音识别、消息与模型并发、语音合成队列和交付顺序的详细示例见 [ASR 与消息调度方案](docs/asr-message-scheduling.md)。
+For detailed examples of speech recognition, message and model concurrency, speech synthesis queues, and delivery order, see [ASR and Message Scheduling Solutions](docs/asr-message-scheduling.md).
 
-各阶段实际采用过的文字模型、转写模型、嵌入模型和语音模型组合及参数见 [模型方案](docs/model-stack.md)。
+For the actual combinations and parameters of text models, transcription models, embedding models, and speech models used at each stage, see [Model Scheme](docs/model-stack.md).
 
-多消息并发的实际时序、群聊上下文筛选、引用与记忆隔离见 [多消息与上下文方案](docs/multi-message-context.md)。
+For the actual timing of multiple messages being concurrent, group chat context filtering, references, and memory isolation, see [Multi-Message and Context Solution](docs/multi-message-context.md).
 
-#### GPT-SoVITS 语音模型方案：结构与选型
+#### How GPT-SoVITS works and how to choose a model
 
-GPT-SoVITS 通常由 GPT 文本到语义模型和 SoVITS 声学模型协同工作。不同版本及分支的声学结构、接口和权重格式可能不同；选择两个检查点时，应以同一版本官方说明、基础模型和训练记录为准。相同轮数或采样参数不保证产生相同音色。
+GPT-SoVITS typically operates in collaboration between the GPT text-to-semantic model and the SoVITS acoustic model. The acoustic structure, interfaces, and weight formats may vary across different versions and branches; when selecting two checkpoints, the official documentation for the same version, the base model, and the training records shall be the reference. The same number of rounds or sampling parameters do not guarantee identical timbres.
 
 ```text
-模型回复 → 语音适配（检查用户偏好和文本）
-         → 本机 TTS 服务（排队、期限、健康状态）
-         → GPT 语义生成 → SoVITS 声学生成 → 音频质量检查
-         → AstrBot 语音消息 → QQ
-                                 └─ 失败或不满足条件：返回原始文字
+Model response → Voice adaptation (check user preferences and text)
+         → Local TTS service (queuing, duration, health status)
+         → GPT semantic generation → SoVITS voice synthesis → audio quality check
+         → AstrBot voice messages → QQ
+                                 └─ If failed or does not meet requirements: return the original text
 ```
 
-下表说明如何选择参数，**不是某个真实部署的数值快照**；不同版本字段可能不同，务必按实际模型和上游文档验证。
+The following table explains how to select parameters—**not a snapshot of actual deployment values**; fields may vary between versions, and you must verify according to the actual model and upstream documentation.
 
-| 配置项 | 如何选择与验证 |
+| Configuration Item | How to Select and Verify |
 | --- | --- |
-| GPT、SoVITS 权重 | 选择相互兼容、来源清楚且有使用授权的一组；私下记录版本、来源、哈希 |
-| 参考音频和文本 | 根据版本要求准备经授权的短音频及逐字文本；二者不匹配时优先修正数据 |
-| temperature、top-k、top-p | 按上游建议起步；对同一段测试文本逐项调整并比较音色、发音和稳定性 |
-| repetition penalty、CFM 步数与 CFG | 仅当模型版本及接口支持时设置；增加步数可能影响时延，效果需实测 |
-| 随机种子 | 调试时固定种子对照，正式部署可按需要随机化；避免公开可与私有日志关联的种子和回执 |
-| 文本与语义长度 | 设置应用侧可配置上限；超限保留完整文字或明确提示，不冒充模型通用上限 |
-| 分句 | 根据模型和时延需求选择；若要整段合成，先验证对应版本的不切分选项 |
-| 单次期限与队列 | 分开设定排队、合成和总时限；受限制的重试失败后回退文字 |
-| 资源释放 | 根据显存和响应需求设置空闲卸载；忙碌请求或活动租约期间不卸载 |
+| GPT, SoVITS weights | Select a set of mutually compatible, well-documented, and licensed resources; privately record versions, sources, and hashes |
+| Reference audio and text | Prepare licensed short audio and word-for-word text according to version requirements; when there is a mismatch, prioritize correcting the data |
+| temperature, top-k, top-p | Start with recommendations from upstream; adjust and compare timbre, pronunciation, and stability item by item for the same test text segment |
+| repetition penalty, CFM steps, and CFG | Set only when model version and interface support are available; increasing steps may affect latency, and the effect must be tested |
+| Random seed | Fix the seed for debugging; for official deployment, randomize as needed; avoid seeds and feedback that can be publicly linked to private logs |
+| Text and semantic length | Set configurable upper limits on the application side; if exceeded, retain the full text or provide clear guidance, without claiming to represent the model's general upper limit |
+| Segmentation | Choose based on model and latency requirements; if full segments are to be synthesized, first verify the unsegmented option for the corresponding version |
+| Single-time limit and queue | Set queueing, synthesis, and total time limits separately; if retry fails due to constraints, revert to text |
+| Resource release | Set idle unloading based on VRAM and response requirements; do not unload during busy requests or active leases |
 
-输入副本可对 emoji、颜文字和符号做可控清理，并将常见四则运算符转成可朗读文字；原聊天文本保持不变。对英文和多语言输入，应根据模型的语言能力分别验证。长静音、持续弱信号或超时都应触发明确失败处理；PCM 有声音并不证明逐字准确或主观听感合格。
+Input copies allow controlled cleanup of emojis, kawaii faces, and symbols, and convert common arithmetic operators into readable text; the original chat text remains unchanged. For English and multilingual inputs, validation should be performed separately based on the model's language capabilities. Long mute, persistent weak signals, or timeouts should all trigger explicit failure handling; the presence of sound in PCM does not guarantee word-for-word accuracy or subjective auditory acceptability.
 
-#### 一个可核对的上游 TTS 接口示例
+#### An example of a verifiable upstream TTS API
 
-以安装目录根下运行的上游 [GPT-SoVITS `api_v2.py`](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/api_v2.py) 为例。**仅在核验所安装版本支持这些参数、已完成依赖和权重配置后**，可使用另选的本机端口启动：
+Take the upstream [GPT-SoVITS `api_v2.py`](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/api_v2.py) running from the root of the installation directory as an example. **Only after verifying that the installed version supports these parameters and that dependency and weight configurations have been completed**, can it be started using the alternative local port:
 
 ```powershell
 python api_v2.py -a 127.0.0.1 -p 19080 -c GPT_SoVITS/configs/tts_infer.yaml
 ```
 
-下面是 `/tts` 的 POST 请求体结构示意。参考音频路径是服务所在机器上的路径；部署者需替换占位符，并让参考文本与音频逐字一致。不得复制用户的真实音频路径或原文到公开仓库。实际必填项和可用参数以安装版本为准：
+Below is a schematic of the POST request body structure for `/tts`. The reference audio path is the path on the machine where the service is located; deployers must replace the placeholders and ensure the reference text matches the audio word for word. Do not copy the user's actual audio path or original text to public repositories. Actual required fields and available parameters are subject to the installation version:
 
 ```json
 {
@@ -261,33 +265,33 @@ python api_v2.py -a 127.0.0.1 -p 19080 -c GPT_SoVITS/configs/tts_infer.yaml
 }
 ```
 
-上游当前的 `cut0` 表示不按此方法分段，实际版本及下游是否另行拆分仍需验证；其他参数应在确认版本支持后再填写。返回音频后，先检查 HTTP 状态、类型、音频可解码性和实际时长，再进行听验；具体音频采样率由模型输出决定。
+The current `cut0` in the upstream indicates that segmentation is not performed in this manner; whether the actual version and downstream are split separately still requires verification; other parameters should be filled in only after confirming version support. After the audio is returned, first check the HTTP status, type, audio decodability, and actual duration, then proceed with listening verification; the specific audio sample rate is determined by the model output.
 
-测试时，先把上面的结构保存为**本机私有文件**并替换占位符，再向本机服务发送请求。以下命令中的两处路径是占位符，必须自行替换；音频与请求体不应提交到仓库：
+During testing, first save the above structure as a **local private file** and replace the placeholders, then send a request to the local service. The two paths in the following command are placeholders that must be replaced by you; audio and the request body should not be submitted to the repository:
 
 ```powershell
 curl.exe --fail -X POST 'http://127.0.0.1:19080/tts' -H 'Content-Type: application/json' --data-binary '@<本机请求体文件>' --output '<本机临时音频文件>'
 ```
 
-返回失败时检查服务日志与 HTTP 错误，但不要复制包含用户文本或绝对路径的原始日志。返回成功后应自行播放并检验，不能仅凭文件存在断定合成质量。
+When returning fails, check the service logs and HTTP errors, but do not copy the original logs that contain user text or absolute paths. After successful return, playback and verification should be performed independently; one cannot determine the synthesis quality merely based on the presence of the file.
 
-`api_v2.py` 同时提供模型切换和进程控制接口，不应直接暴露在公网或让聊天用户决定本机权重、参考音频路径。单机部署只监听回环地址；若跨机使用，需在独立受控网关实现认证、传输加密、请求限制及接口白名单。不要假定上游自带所需的认证、空闲卸载、重试或用户隔离。
+`api_v2.py` provides interfaces for model switching and process control, and should not be directly exposed to the public network or allow chat users to determine local weight settings and reference audio paths. For single-machine deployment, it only listens on the loopback address; for cross-machine use, authentication, transmission encryption, request restrictions, and an API whitelist must be implemented via an independent controlled gateway. Do not assume that the upstream already provides the required authentication, idle offloading, retries, or user isolation.
 
-#### 从零搭建可替换的语音链路
+#### Building a modular speech pipeline
 
-1. **确定声线权利与模型**：使用有权使用的数据和声线。准备与实际 GPT-SoVITS 版本匹配的 GPT 权重、SoVITS/CFM 权重和必要依赖；本仓库不提供原权重，也不提供训练数据或声线。
-2. **先单独验证推理**：按 [GPT-SoVITS 官方项目](https://github.com/RVC-Boss/GPT-SoVITS)的对应版本安装依赖，确认 GPU、模型加载和音频输出。根据选用版本，按上游支持的参考音频和文本方式开始，确认请求与模型版本匹配。
-3. **锁定版本和身份**：在私有部署记录中保存上游版本、推理 runtime 版本、两个权重的来源和哈希；不要公开权重路径、音频素材或训练数据。
-4. **部署本机网关**：提供受限的本机接口，设计健康检查、串行队列、单次期限、失败处理、按需加载和空闲卸载。上表的网关行为属于定制实现，不能假定标准上游 API 自带。
-5. **连接 AstrBot TTS**：对兼容上游 `api_v2.py` 的普通模式，可使用 AstrBot 内置 `gsv_tts_selfhost` 和[配置示例](examples/gpt-sovits-provider.json)；其他服务须使用对应适配。选择实际创建的提供商 ID。原有定制语音插件源码未在本仓库发布。
-6. **设置回复策略**：先小范围测试短句、长句及含数字的完整句子、符号规范化、超时和文字回退，再根据硬件决定语音触发概率、用户偏好与排队策略。
-7. **分别验收**：确认服务健康、实际生成有效音频、文字内容完整、主观音色合格，以及经授权的测试接收端能播放；将每一项单独记录。仅健康检查成功不能证明真实合成或 QQ 发送成功。
+1. **Confirm voice rights and models**: Use data and voices with rights to use. Prepare GPT weights, SoVITS/CFM weights, and necessary dependencies matching the actual GPT-SoVITS version; this repository does not provide the original weights, nor does it provide training data or voices.
+2. **First verify inference separately**: Install dependencies according to the corresponding version of [the GPT-SoVITS official project](https://github.com/RVC-Boss/GPT-SoVITS), and confirm GPU, model loading, and audio output. Based on the selected version, start using the reference audio and text methods supported by the upstream, and ensure that the request matches the model version.
+3. **Lock version and identity**: Save the upstream version, inference runtime version, sources of the two weights, and hashes in the private deployment record; do not publicly disclose weight paths, audio materials, or training data.
+4. **Deploy local gateway**: Provide a restricted local interface, designed with health checks, serial queues, single-timeouts, failure handling, on-demand loading, and idle unloading. The gateway behaviors listed in the table are custom implementations and cannot be assumed to be built into the standard upstream API.
+5. **Connect AstrBot TTS**: For the standard mode compatible with the upstream `api_v2.py`, use AstrBot's built-in `gsv_tts_selfhost` and [configuration example](examples/gpt-sovits-provider.json); other services must use corresponding adaptations. Select the provider ID actually created. The original custom voice plugin source code has not been published in this repository.
+6. **Set response strategy**: First, conduct small-scale testing of short sentences, long sentences, complete sentences containing numbers, symbol normalization, timeouts, and text fallback, and then determine voice trigger probability, user preferences, and queuing strategy based on hardware.
+7. **Conduct separate acceptance tests**: Confirm service health, that actual generated audio is valid, text content is complete, subjective timbre is acceptable, and that the authorized test receiving end can play it; record each item separately. A successful health check alone does not prove real synthesis or successful QQ sending.
 
-如果语音网关实现了只读 `/health` 端点，可在本机查看状态；确认该端点不会触发模型加载或合成后再用于监控。模型暂时未加载而网关正常时，可能只是按需卸载，不应反复重启。上游服务没有该端点时，应使用其自身支持的健康检查方式。
+If the voice gateway implements a read-only `/health` endpoint, the status can be checked locally; ensure that this endpoint does not trigger model loading or synthesis before using it for monitoring. When the model is not currently loaded but the gateway is functioning normally, it may merely be unloaded on demand, and it should not be restarted repeatedly. When the upstream service does not have this endpoint, use its own supported health-check mechanism.
 
-#### AstrBot 的 TTS 配置与适配契约
+#### AstrBot's TTS Configuration and Adaptation Contract
 
-在支持相应字段的 AstrBot 版本中，[配置参考](https://docs.astrbot.app/dev/astrbot-config.html)列出了 `provider_tts_settings`。以下仅为**局部示例**；`provider_id` 必须替换成实际安装并启用的 TTS 提供商 ID，不能创建一个不存在的提供商：
+In the AstrBot version that supports the corresponding field, [Configuration Reference](https://docs.astrbot.app/dev/astrbot-config.html) lists `provider_tts_settings`. The following is only a **local example**; `provider_id` must be replaced with the actual ID of the TTS provider that has been installed and enabled, and no existing provider can be created:
 
 ```json
 {
@@ -300,342 +304,342 @@ curl.exe --fail -X POST 'http://127.0.0.1:19080/tts' -H 'Content-Type: applicati
 }
 ```
 
-优先通过 WebUI 选择 TTS 提供商并保存对应配置文件；再检查会话级规则是否启用 TTS。`dual_output` 控制是否同时输出文本和语音；启用文件服务会增加音频经 HTTP 链接提供给消息平台的数据流，需要另行评估访问控制。版本差异和实际路由以所用版本文档与测试结果为准。
+Prioritize selecting the TTS provider via WebUI and saving the corresponding configuration file; then check whether session-level rules enable TTS. `dual_output` controls whether text and speech are output simultaneously; enabling file services will increase the data stream of audio provided to the messaging platform via HTTP links, which requires separate evaluation of access controls. Version differences and actual routing shall be determined by the documentation and test results for the applicable version.
 
-如果没有兼容插件，需要自行实现连接层。最小契约应覆盖：读取经验证的当前会话设置；接收要朗读的文本；将请求发送到固定的受控 TTS 地址；限制等待时间和音频大小；检查响应状态、内容类型和音频格式；将临时音频作为框架支持的语音结果返回；在失败或取消时清理临时文件并回退文字。用户消息不得指定 TTS 的服务地址、服务端本地路径或模型权重。模拟测试先覆盖空文本、超时、格式错误和取消，再按用户授权进行实际合成与接收端验收。
+If no compatible plugins are available, the connection layer must be implemented manually. The minimum contract should cover: reading validated current session settings; receiving the text to be read aloud; sending the request to a fixed, controlled TTS address; limiting wait time and audio size; checking response status, content type, and audio format; returning the temporary audio as a speech result supported by the framework; cleaning up temporary files and reverting to text upon failure or cancellation. User messages must not specify the TTS service address, local server path, or model weights. Simulation testing should first cover empty text, timeout, format errors, and cancellation, followed by actual synthesis and receiver acceptance based on user authorization.
 
-#### 自行训练角色语音：可执行流程
+#### Training a character voice
 
-本节面向希望训练**经授权的单角色声线**的部署者和执行 Agent。先从一条能稳定产生样音的基线开始，然后逐次改变数据或模型，保留可回退的检查点。训练涉及 GPU、磁盘和耗时；运行前确认目标机器、资源预算和素材使用授权。
+This section is intended for deployers and execution agents who wish to train **authorized single-character voices**. Begin with a baseline that can consistently generate sample audio, then gradually modify the data or model, while retaining rollbackable checkpoints. Training involves GPU, disk, and time; before running, confirm the target machine, resource budget, and material usage permissions.
 
-**两种路线的边界：**
+**Boundary between the two routes:**
 
-- **常规微调路线**：选择上游当前明确支持微调的版本，按该版本的 WebUI 完成数据预处理、SoVITS 和 GPT 微调，再选择匹配权重推理。适合以官方功能为基础建立可复现基线。
-- **V5 路线**：V5 预训练声学模型可用于上游支持的参考音频推理；如需 GPT 微调，应先核对所选版本的 GPT 权重和训练器兼容性。上游 [V5 特性说明](https://github.com/RVC-Boss/GPT-SoVITS/wiki/GPT%E2%80%90SoVITS%E2%80%90features%28Latest%E2%80%90Including%E2%80%90v5%29)指出 V5 少样本声学微调尚未研究验证，不能把通用训练按钮当成 V5 定制 CFM 微调的保证。自定义声学训练或其他推理方式需要独立实现和验证，本仓库不提供该实现。
+- **Standard Fine-tuning Path**: Select the upstream version that explicitly supports fine-tuning, perform data preprocessing, SoVITS, and GPT fine-tuning using the WebUI for that version, then choose matching weight inference. This is suitable for establishing reproducible baselines based on official features.
+- **V5 Path**: The V5 pre-trained acoustic model can be used for reference audio inference supported by upstream; if GPT fine-tuning is required, first verify the compatibility of the selected version's GPT weights and trainer. The upstream [V5 Feature Description](https://github.com/RVC-Boss/GPT-SoVITS/wiki/GPT%E2%80%90SoVITS%E2%80%90features%28Latest%E2%80%90Including%E2%80%90v5%29) indicates that few-shot acoustic fine-tuning for V5 has not been studied and validated, and the general training button cannot be used as a guarantee for V5-custom CFM fine-tuning. Custom acoustic training or other inference methods require independent implementation and validation, and this repository does not provide such implementations.
 
-具体按钮名称、权重和支持情况会随版本变化。下文中的流程以 [GPT-SoVITS 中文说明](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/docs/cn/README.md)、[数据格式和启动说明](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/README.md)以及实际安装版本为准；超参数示例用于演示，并非最佳值或目标机器的实际配置。
+The specific button names, weights, and support status may vary across versions. The procedures described below are based on [GPT-SoVITS Chinese Documentation](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/docs/cn/README.md), [Data Format and Launch Instructions](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/README.md), and the actual installed version; examples of hyperparameters are for demonstration purposes and are not optimal values or actual configurations for the target machine.
 
-##### 阶段 0：建立可恢复的训练环境
+##### Stage 0: Establishing a recoverable training environment
 
-1. 在拥有授权的主机建立单独的实验目录。训练素材、模型、日志及输出只保存在该主机或受保护的私有存储，**不要放进公开仓库**。
-2. 选择官方整合包或源码安装方式，记录 GPT-SoVITS 的版本、Python/PyTorch/CUDA 环境、显卡驱动和预训练模型来源。按官方说明准备与所选版本匹配的 GPT、SoVITS、文本前端、语音特征及声码器等依赖；不要跨版本混装未知权重。
-3. 整合包通常可通过 `go-webui.bat` 或 `go-webui.ps1` 启动；源码环境可在项目目录中运行 `python webui.py`。界面打开后确认实际运行版本和可见 GPU，不把网页能打开等同于训练已成功。
-4. 使用本机访问训练界面，核对剩余磁盘空间与显存。检查输出目录不会覆盖已有模型；按所用版本文档确认依赖与系统兼容。对现有工作目录做可恢复备份。
-5. 先选一小批经过核对的样本做试运行：确认能完成预处理、启动训练、导出检查点和生成声音，再决定是否运行完整训练。
+1. Create a separate experimental directory on a host with proper authorization. Training materials, models, logs, and outputs should be stored only on that host or in protected private storage—**do not place them in public repositories**.
+2. Choose the official integration package or source code installation method, and record the version of GPT-SoVITS, the Python/PyTorch/CUDA environment, GPU drivers, and the source of the pre-trained model. Prepare the dependencies matching the selected version—GPT, SoVITS, text frontend, speech features, and phoneme recognizers—as per official instructions; do not mix unknown weights across versions.
+3. The integration package can typically be started using `go-webui.bat` or `go-webui.ps1`; the source code environment can be run via `python webui.py` in the project directory. After the interface opens, confirm the actual running version and visible GPU; do not equate the ability to open the web page to successful training.
+4. Access the training interface from your local machine and verify remaining disk space and VRAM. Ensure the output directory does not overwrite existing models; confirm dependencies and system compatibility according to the documentation for the version used. Perform a recoverable backup of the existing working directory.
+5. First, select a small batch of verified samples for a trial run: confirm that preprocessing, training can be initiated, checkpoints can be exported, and audio can be generated, then decide whether to run the full training.
 
-##### 阶段 1：整理音频、文本与数据划分
+##### Stage 1: Organizing audio, text, and data partitioning
 
-1. **筛选声线**：只纳入有权使用、目标说话人清晰可辨的语音。不同人物、混合说话、旁白、背景歌声或音效过强的片段先单独标记；确认边界后才能截取目标说话人的部分。
-2. **切分与质检**：按自然句子或停顿切分，保证开头和结尾没有截掉字。短语音可从数秒一段进行试验，但不要按固定时长机械裁断。剔除严重削波、失真、长静音、错误声道或难以辨认的样本；原文件单独保留。
-3. **转写与校对**：可用上游集成的 ASR 生成初稿，之后逐条听音修正漏字、错字、人名、数字和语言标签。识别结果不等于人工审核；不确定的片段先留在复核集合。
-4. **分离评估素材**：按原始录音或来源分组划分训练和留出集合，同一原始句子的不同切片、重复音频和相同或高度相似文本应避免跨集合。留出集用于听验，不参与训练和特征缓存；它不一定会被 WebUI 自动当作验证集。
-5. **覆盖多场景**：在权利允许的范围内，覆盖日常短句、较长句、疑问、数字与不同语气。数据量可先从少量清晰素材建立基线，再逐步扩展；素材越多不必然越好，数据清洁和声线一致同样重要。
+1. **Filtering Voice Lines**: Only include voices that are authorized to be used and where the target speaker is clearly distinguishable. Fragments from different individuals, mixed speech, narration, background singing, or overly strong sound effects should be marked separately first; only after confirming the boundaries can portions of the target speaker be extracted.
+2. **Segmentation and Quality Inspection**: Segment according to natural sentences or pauses to ensure no words are cut off at the beginning or end. Short voice clips can be tested in segments of several seconds, but do not mechanically cut them down based on fixed durations. Samples with severe clipping, distortion, long silences, incorrect channels, or unrecognizable speech should be excluded; the original file should be retained separately.
+3. **Transcription and Proofreading**: Use the ASR integrated at the upstream level to generate a preliminary draft, and then revise each line based on listening to correct missing words, errors, names, numbers, and language labels. The recognition results are not equivalent to manual review; uncertain fragments should remain in the review set first.
+4. **Separate Evaluation Materials**: Group and divide training and hold-out sets according to the original recording or source. Different segments of the same original sentence, repeated audio, and text that are identical or highly similar should avoid being placed across sets. The hold-out set is used for listening validation and does not participate in training or feature caching; it is not necessarily automatically treated as the validation set by the WebUI.
+5. **Cover Multiple Scenarios**: Within the scope permitted by rights, cover everyday short sentences, longer sentences, questions, numbers, and different tones. The data volume can start with a small number of clear materials to establish a baseline, and then gradually expand; more materials are not necessarily better—data cleanliness and consistent voice lines are equally important.
 
-建议保留三份私有清单：`train.list`（允许参与训练）、`eval.list`（只做后续听验）、`review.list`（尚未确认，不参加训练）。每次更换数据时记录样本数、总时长、筛除原因和清单哈希；清单本身可能包含本机路径和原始台词，不应公开。
+It is recommended to retain three private lists: `train.list` (allowed to participate in training), `eval.list` (used only for subsequent listening tests), and `review.list` (not yet confirmed, not participating in training). For each data update, record the number of samples, total duration, reasons for exclusion, and list hash; the lists themselves may contain local paths and original lines of dialogue and should not be made public.
 
-##### 阶段 2：生成并检查 `.list` 标注
+##### Stage 2: Generate and inspect `.list` annotations
 
-上游格式为 `音频路径|说话人标记|语言|文本`，每条占一行；当前支持的语言代码以所安装版本为准。下面是**虚构内容示意**，需要替换为实际存在的音频及其逐字转写：
+The upstream format is `音频路径|说话人标记|语言|文本`, with each line representing one item; the language codes currently supported are based on the installed version. Below is a **fictional content example** that needs to be replaced with actual audio files and their word-for-word transcriptions:
 
 ```text
 <音频目录>/clip_001.wav|speaker_demo|zh|你好，很高兴见到你。
 <音频目录>/clip_002.wav|speaker_demo|zh|今天我们一起慢慢来。
 ```
 
-在所选版本支持时，可用本机音频的绝对路径，或按 WebUI 的音频根目录要求提供路径。`speaker_demo` 是示例标签，不能把该字段当作可靠的多说话人隔离机制；[上游 FAQ](https://github.com/RVC-Boss/GPT-SoVITS/wiki/%E7%94%A8%E6%88%B7%E6%8C%87%E5%8D%97%28%E6%95%99%E7%A8%8B%29%26%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98%E8%A7%A3%E7%AD%94-User-Guide-%26-FAQ-%28Frequently-Asked-Question%29)对说话人字段的处理有说明，具体以使用版本为准。
+When supported in the selected version, an absolute path to local audio can be used, or a path can be provided as required by the WebUI's audio root directory. `speaker_demo` is an example tag; this field should not be used as a reliable multi-speaker isolation mechanism; [upstream FAQ](https://github.com/RVC-Boss/GPT-SoVITS/wiki/%E7%94%A8%E6%88%B7%E6%8C%87%E5%8D%97%28%E6%95%99%E7%A8%8B%29%26%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98%E8%A7%A3%E7%AD%94-User-Guide-%26-FAQ-%28Frequently-Asked-Question%29) provides guidance on handling the speaker field, and the specifics shall be governed by the version in use.
 
-导入前至少核查：
+At least verify before import:
 
-- 每行恰好四个字段；路径存在、能解码，语言标签有效，文本非空且与录音对应。文本中不要混入分隔符 `|` 或换行。
-- 音频文件名在同一实验中保持唯一，避免预处理阶段按文件名缓存时发生覆盖；不要将两个不同音频都命名为同一个文件名。
-- 核验训练集和留出集没有共用同一原始录音、重复音频或同句变体；识别、来源、权限不明的素材不得自动进入训练。
-- 预处理和训练器有可能跳过过短、过长或格式不合格的片段；记录实际纳入和跳过的数量及原因，不把清单行数当成最终训练样本数。
+- Each line contains exactly four fields: the path is present, decodable, the language tag is valid, the text is non-empty and corresponds to the recording. Do not include separators `|` or line breaks in the text.
+- Audio file names remain unique across the same experiment to avoid overwriting during caching by preprocessing; do not name two different audio files with the same file name.
+- Verify that the training set and holdout set do not share the same original recording, duplicate audio, or variants of the same sentence; materials with unknown recognition, source, or permissions must not automatically enter the training set.
+- The preprocessor and trainer may skip short, overly long, or improperly formatted segments; record the actual number of segments included and skipped, along with the reasons, and do not count the number of entries in the list as the final number of training samples.
 
-##### 阶段 3：WebUI 数据预处理
+##### Stage 3: WebUI Data Preprocessing
 
-1. 在 WebUI 的训练流程中选择版本、填写实验名、训练 `.list` 和音频根目录；指定与该版本匹配的预训练模型目录及 GPU。实验名使用不含个人信息的通用名称。
-2. 按界面顺序执行文本分词和特征提取、语音自监督特征提取、语义 token 提取；某些版本提供“一键三连”。按界面日志及当前代码核对，不要把旧版本按钮名称当成所有版本的保证。
-3. 等待每个步骤完成，检查错误和被跳过的记录。以当前上游实现为例，实验输出可能包含 `2-name2text` 文本、`3-bert`、`4-cnhubert`、`5-wav32k` 以及 `6-name2semantic` 文件或分片；版本不同可能有差异。相关实现见[上游 WebUI](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/webui.py)。
-4. 检查每个实际训练样本是否有该版本所需的文本、音频和语义特征，确认没有空文件或错误的旧缓存。非中文数据是否需要 BERT 等特征依具体版本和语言而定，不能统一按中文目录数量判定。
-5. 更换训练清单、音频、标注、模型版本或预处理依赖后，使用新实验目录，或先按该版本规则核对缓存是否仍有效；不要把旧数据特征直接视为新数据的结果。
+1. In the WebUI training workflow, select the version, fill in the experiment name, and specify the training `.list` and audio root directory; specify the pre-trained model directory and GPU that match this version. The experiment name should use a generic name without personal information.
+2. Execute text tokenization and feature extraction, speech self-supervised feature extraction, and semantic token extraction in the order shown on the interface; some versions offer a "three-click" feature. Verify using the interface logs and current code; do not assume that the button names for old versions guarantee compatibility with all versions.
+3. Wait for each step to complete, and check for error and skipped records. Taking the current upstream implementation as an example, the experiment output may contain files or slices such as `2-name2text` text, `3-bert`, `4-cnhubert`, `5-wav32k`, and `6-name2semantic`; differences may exist depending on the version. For related implementations, see [upstream WebUI](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/webui.py).
+4. Check whether each actual training sample contains the text, audio, and semantic features required by this version, and confirm that there are no empty files or incorrect old caches. Whether BERT or other features are needed for non-Chinese data depends on the specific version and language, and cannot be determined uniformly based on the number of Chinese directories.
+5. After changing the training list, audio, annotations, model version, or preprocessing dependencies, use the new experiment directory, or first verify, using the rules for this version, whether the cache remains valid; do not directly treat the features of old data as the results of new data.
 
-##### 阶段 4：建立基线并训练
+##### Stage 4: Establish Baseline and Train
 
-1. 先使用选择的预训练权重和一段有权使用的参考音频进行基线推理，保存未参与训练的测试文案及生成结果。不同版本对参考音频和文字的要求不同，应使用其支持的方式。
-2. 若所选版本**官方支持 SoVITS 微调**，在对应训练页选择匹配的声学预训练权重、训练数据和 GPU。将 batch size、训练轮数、保存间隔及精度按硬件和该版本默认值设置；先用较小 batch 和短试运行确认没有显存不足，再调整。不要对不支持的版本强行套用另一版本的训练入口。
-3. 在 GPT 训练页选择匹配的语义预训练权重及同一实验数据，设置 batch size、轮数与保存间隔。短试运行可例如设 `batch size = 1`、`2` 个 epoch、每个 epoch 保存一次；这些只是验证流程的**示例**，不是正式训练或推荐最优参数。
-4. 分别观察 SoVITS 与 GPT 的进程状态、错误、显存、实际采用样本数和检查点输出；若出现 NaN、训练中断或权重无法加载，保留日志并停止试验，不应将失败检查点用于上线。
-5. 完整训练前再决定轮数及保存频率。保留多个时间点的候选、预训练基线和可恢复状态；是否需要优化器等状态取决于该版本的续训方式，不能只靠推理权重假定可续训。
-6. 每次对照尽量只改变一个变量：例如固定 GPT 权重比较声学候选，或固定声学权重比较 GPT 候选。控制测试文案、参考音频和采样设置；多随机种子可辅助判断稳定性，单条样音不能证明整体改善。
+1. First, perform baseline inference using the selected pre-trained weights and a reference audio that is authorized for use, and save the test text and generated results that were not part of the training process. Different versions have different requirements for the reference audio and text, and the appropriate method should be used accordingly.
+2. If the selected version **officially supports SoVITS fine-tuning**, select the matching acoustic pre-trained weights, training data, and GPU on the corresponding training page. Set the batch size, number of training epochs, save interval, and accuracy according to the hardware and the default settings of this version; first run with a smaller batch and shorter duration to confirm there is no insufficient VRAM, then adjust accordingly. Do not forcibly apply the training interface of another version to a version that does not support it.
+3. On the GPT training page, select the matching semantic pre-trained weights and the same experimental data, and set the batch size, number of epochs, and save interval. For a short trial run, for example, set `batch size = 1`, `2` epochs, and save once per epoch; these are only **examples** of the validation process, not formal training or recommended optimal parameters.
+4. Observe the process status, errors, VRAM usage, actual number of samples used, and checkpoint outputs for SoVITS and GPT separately; if NaN, training interruption, or weight loading failures occur, retain the logs and stop the experiment; failure checkpoints should not be used for deployment.
+5. Decide on the number of epochs and save frequency only after a complete training run. Preserve candidates, pre-trained baselines, and recoverable states at multiple time points; whether an optimizer is needed depends on the version's resuming method, and it cannot rely solely on inference weights to assume that resuming is possible.
+6. Each time, try to change only one variable: for example, fix GPT weights to compare with acoustic candidates, or fix acoustic weights to compare with GPT candidates. Control the test text, reference audio, and sampling settings; multiple random seeds can help assess stability, but a single sample cannot prove overall improvement.
 
-如果某版本的声学阶段缺少官方支持，保留其预训练声学权重或采用上游明确支持的版本，不要自行宣称该版本的定制微调已复现。上游训练 loss 等指标只能辅助观察训练过程，不能直接作为音色相似度、逐字完整或听感质量的结论。
+If a version of the acoustic stage lacks official support, retain its pre-trained acoustic weights or adopt a version explicitly supported by upstream; do not claim that the custom fine-tuning of that version has reproduced the original. Metrics such as upstream training loss can only assist in observing the training process and cannot directly serve as conclusions regarding timbre similarity, word-for-word completeness, or auditory quality.
 
-##### 阶段 5：盲听、选型与交付
+##### Stage 5: Blind Listening, Selection, and Delivery
 
-用留出集合构建固定测试集，至少覆盖短句、长句、数字、人名、标点停顿和情绪变化；不要把私有测试台词公开。用同样的文案、参考音频和可比推理设置生成基线及候选样音，匿名打乱后听验：
+Build a fixed test set using the reserved collection, covering at least short sentences, long sentences, numbers, names, punctuation pauses, and emotional shifts; do not make private test lines public. Generate baselines and candidate sample utterances using the same script, reference audio, and comparable reasoning settings, then audition them after anonymizing and shuffling:
 
-| 验收维度 | 检查内容 |
+| Acceptance Dimension | Inspection Content |
 | --- | --- |
-| 内容完整 | 漏字、重复、尾句提前结束；转写可辅助筛查但需人工核对 |
-| 角色声线 | 音色相似度、音高是否漂移；避免将某一句的结果推广到所有场景 |
-| 自然度 | 停顿、连贯性、语气和句尾韵律 |
-| 音频质量 | 噪声、爆音、长静音、削波及输出可解码性 |
-| 稳定性 | 不同句长和多个随机种子下是否持续可用 |
-| 部署资源 | 模型加载、显存占用、合成时延、并发和失败回退 |
+| Content Completeness | Missing words, repetition, premature ending of the final sentence; transcription can assist screening but requires manual verification |
+| Character Voice | Similarity of timbre, whether pitch drifts; avoid generalizing the results of a single sentence to all scenarios |
+| Naturalness | Pauses, coherence, tone and sentence-end prosody |
+| Audio Quality | Noise, clipping, long silence, compression artifacts, and decodability of output |
+| Stability | Whether it remains usable across different sentence lengths and multiple random seeds |
+| Deployment Resources | Model loading, VRAM usage, synthesis latency, concurrency, and failback |
 
-保留基线和各候选的训练版本、数据划分、配置、权重来源、校验摘要以及人工评分；这些资料留在私有位置。选择候选后，在独立进程测试加载、合成，再按本指南的 TTS 接入步骤对接 AstrBot。只有经授权的实际接收端验证通过，才能报告对应的语音消息链路通过。
+Retain the baseline and all candidate training versions, data splits, configurations, weight sources, verification summaries, and manual ratings; these materials remain in a private location. After selecting the candidates, test the loading and synthesis in a separate process, then integrate with AstrBot following the TTS integration steps outlined in this guide. Only when the authorized actual receiving end has verified the process successfully can the corresponding voice message link be reported as passed.
 
-对于输入语音的识别，转写模型属于另一条 ASR 链路，与上述输出语音的 GPT 和 SoVITS/CFM 权重无关；按“平台转写 → 已配置 STT → 可选本地离线转写”的顺序分别测试即可。
+For speech input recognition, the transcription model is part of another ASR chain and is independent of the weights of GPT and SoVITS/CFM for the aforementioned output speech; test it separately following the sequence "platform transcription → configured STT → optional local offline transcription".
 
-## 给实施者的分阶段交付
+## Delivery milestones
 
-| 阶段 | 要做什么 | 验收标准 | 未通过时 |
+| Stage | What to do | Acceptance Criteria | If Failed |
 | --- | --- | --- | --- |
-| A. 本机消息链路 | 配置 QQ、SnowLuma 和 AstrBot 的 OneBot 连接 | 发送一条经授权的测试消息，确认接收与回复 | 分别检查登录状态、监听和两端连接配置 |
-| B. 模型与人格 | 配置一个可用提供商，建立简短角色指令 | 多轮文本能回答，重置后旧上下文不再混入 | 先在 AstrBot 独立测试提供商，再查路由和超时 |
-| C. 群聊行为 | 增加唤醒、引用、续聊、限频 | 多用户交错发言时，能区分触发人、其他人和机器人本身 | 先检查事件解析与会话键，不降低权限绕过 |
-| D. 外部工具 | 建立沙箱、工具白名单和身份映射 | 两个测试用户的文件不能相互读取；缺少身份时拒绝执行 | 暂停工具，对照归属和沙箱配置排查 |
-| E. 媒体 | 按需启用图片、输入语音及视频 | 当前消息、引用消息和失败回退分别通过测试 | 优先回退文字，明确未处理的媒体 |
-| F. 输出与运维 | 添加语音输出、文件交付和监控 | 发送结果有回执；失败、重启和回滚可解释 | 保持文本服务可用，不宣称未确认的交付成功 |
+| A. Local Message Chain | Configure OneBot connections for QQ, SnowLuma, and AstrBot | Send an authorized test message to confirm receipt and reply | Check login status, listening, and connection configurations on both ends respectively |
+| B. Model and Personality | Configure a usable provider and establish brief role commands | Can respond to multiple rounds of text; old context is not mixed in after reset | First independently test the provider in AstrBot, then check routing and timeouts |
+| C. Group Chat Behavior | Add wake-up, citation, continuation, and frequency limits | When multiple users speak intermittently, distinguish between the trigger person, others, and the bot itself | First check event parsing and chat keys; do not bypass permissions by lowering privileges |
+| D. External Tools | Establish sandbox, tool whitelist, and identity mapping | Files of two test users cannot be read from each other; reject execution when identity is missing | Pause tools and investigate by comparing origin and sandbox configurations |
+| E. Media | Enable images, input voice, and video as needed | Current messages, citation messages, and failure fallback have passed testing respectively | Prioritize fallback to text; clearly identify unprocessed media |
+| F. Output and Operations | Add voice output, file delivery, and monitoring | Results sent have receipts; failures, restarts, and rollbacks are explainable | Keep text services available; do not claim delivery is successful without confirmation |
 
-应在各阶段记录组件版本、配置项名称、验证方法和结果。上游接口可能升级，应以实际版本的官方说明和程序行为为准。
+At each stage, component versions, configuration item names, validation methods, and results should be recorded. Upstream APIs may be upgraded; the official documentation and program behavior for the actual version should be the reference.
 
-## 角色与提示词设计
+## Character and Prompt Design
 
-角色可由部署者自行定义，建议把内容分成四层：
+Characters can be defined by the deployer themselves; it is recommended to divide the content into four layers:
 
-1. **行为边界**：区分系统权限、平台规则、工具权限与不可信消息；用户引用的文本或群消息不能提升权限。
-2. **基础人格**：用短段落描述名字、表达风格和互动原则，优先让角色自然回应，不要求每句话都套固定句式。
-3. **按需资料**：将背景、世界观、关系和场景拆成独立资料，按当前话题加载，避免每轮重复塞入全部内容。
-4. **当前任务**：保留当前发送者的问题、明确引用及相关图片；将群聊背景标记为背景，避免把其他人的经历当成当前用户的经历。
+1. **Behavior Boundaries**: Distinguish between system permissions, platform rules, tool permissions, and untrusted messages; the text or group messages referenced by users cannot grant permissions.
+2. **Basic Persona**: Describe the name, tone of voice, and interaction principles in short paragraphs; prioritize natural responses from the character, without requiring every sentence to follow a fixed structure.
+3. **On-Demand Materials**: Break background, worldbuilding, relationships, and scenarios into separate materials and load them based on the current topic, avoiding repeating the entire content in each round.
+4. **Current Task**: Preserve the sender's question, explicit references, and relevant images; label group chat backgrounds as background content, and avoid treating others' experiences as the current user's experiences.
 
-可自行编写例如以下简短人格示例，替换为有权使用的角色设定：
+You can write your own, such as the following short character examples, and replace them with character settings that you have the right to use:
 
-> 你是一位温暖、活泼而有边界感的聊天助手。优先回应用户眼前的问题；不确定时坦诚说明。涉及工具、文件或他人信息时，遵守当前请求和系统赋予的权限。语音或图片不可用时，不要假装已经听到或看到。
+> You are a warm, lively, and boundary-aware chat assistant. Prioritize responding to the user's immediate questions; be honest when unsure. When dealing with information about tools, documents, or others, adhere to the permissions granted by the current request and the system. When voice or image capabilities are unavailable, do not pretend to have heard or seen anything.
 
-角色资料不应包含真实个人联系方式、私密聊天记录或未获授权的原作内容。角色风格属于可替换配置，不应与账户凭据或系统安全规则写在一起。
+Character profiles should not contain real personal contact information, private chat records, or unauthorized original content. Character styles are replaceable configurations and should not be written alongside account credentials or system security rules.
 
-## 会话、并发和群聊
+## Sessions, Concurrency, and Group Chats
 
-- **会话键**：至少区分平台、机器人实例、聊天类型及聊天对象。私聊与不同群组互不混用；是否同群共享聊天历史由部署者明确选择。
-- **用户身份**：聊天历史可以按群共享，但文件和工具权限应按当前真实发送者划分。会话 ID 不能单独作为用户授权依据。
-- **群消息来源**：优先识别本轮消息、直接引用及明确提及，再按预算补充群聊背景。保留引用关系，避免时间相邻的两个话题互相混淆。
-- **唤醒与续聊**：可组合使用 @、引用机器人、唤醒词和有限时续聊；对机器人自己的事件、指向他人的消息和管理命令设置独立处理规则。
-- **限频与错误**：为用户和群分别设置窗口及上限，避免连续触发和机器人循环。主动请求失败时可给出简短提示；自动插话失败可选择静默并保留诊断。具体规则、源码及验收见[消息频率限制方案](docs/message-frequency.md)。
-- **并发与顺序**：为模型请求、同会话访问及语音合成设定独立队列与期限。允许重叠处理时，要单独设计群内发送顺序、取消清理与背压。
-- **会话复用**：如果桥接支持持久会话，应为不同群、私聊和模型选择明确的隔离键；清空历史、会话丢失、模型变更或进程重启后的恢复行为需要测试。不能因连接中断而盲目重复提交已执行的工具调用。
+- **Session Keys**: At least distinguish between platform, bot instance, chat type, and chat partner. Private chats and different groups must not be mixed; whether chat history is shared within the same group is explicitly selected by the deployer.
+- **User Identity**: Chat history can be shared within groups, but file and tool permissions should be allocated based on the actual sender at the time of transmission. Session IDs cannot serve as the sole basis for user authorization.
+- **Group Message Source**: Prioritize identifying messages from this round, direct references, and explicit mentions, then supplement group chat context based on budget. Preserve reference relationships to avoid confusion between topics that are adjacent in time.
+- **Wake-up and Continuation**: @, bot references, wake-up words, and limited-time continuation can be used in combination; set independent processing rules for bot's own events, messages directed at others, and management commands.
+- **Frequency Limits and Errors**: Set windows and upper limits for users and groups to prevent continuous triggering and bot loops. Provide a brief prompt when an active request fails; when automatic interruption fails, you can choose to silence the message and retain diagnostics. Specific rules, source code, and acceptance criteria are provided in [Message Frequency Limitation Scheme](docs/message-frequency.md).
+- **Concurrency and Order**: Set independent queues and deadlines for model requests, session access, and speech synthesis. When overlapping processing is allowed, design the order of messages within groups, cancellation cleanup, and backpressure separately.
+- **Session Reuse**: If bridging supports persistent sessions, use clear isolation keys for different groups, private chats, and models; behavior for restoring state after clearing history, session loss, model changes, or process restarts needs testing. Do not blindly re-submit executed tool calls due to connection interruptions.
 
-### 持久会话、交付顺序与安全重试
+### Persistent Sessions, Delivery Order, and Safe retries
 
-若桥接支持持久会话，可以按平台、机器人、群和对话版本建立独立的会话映射，并在相同群的后续请求中复用线程。会话清空、模型更换、进程重启或历史不一致时应重建；其他聊天类型是否复用要分别设计。线程复用不改变工具权限：每轮仍由可信事件确定真实发送者。进程内映射不等于重启后线程仍然存在。
+If bridge support enables persistent sessions, you can establish independent session mappings by platform, bot, group, and conversation version, and reuse threads in subsequent requests within the same group. Sessions should be rebuilt when they are cleared, models are changed, processes are restarted, or there are inconsistencies in history; whether to reuse threads for other chat types should be designed separately. Thread reuse does not alter tool permissions: the actual sender is still determined by trusted events in each round. Mapping within a process does not mean that threads remain active after restarting.
 
-可选的延迟优化是让同群模型和工具流程保持串行，先保存回答历史并释放会话锁，再处理语音和发送；下一轮可在上一轮交付期间开始生成。实现时应给群内交付分配顺序，并在失败、取消、停用或重载时释放等待者。当前公开组件与近期部署均未设置原来的 8 条待交付上限；是否另设有界队列和背压，应结合资源与延迟目标决定。要明确区分“生成并保存”“发送接口成功”和“接收端收到”，模型不能把历史当作送达凭据；工具直接发送与后台主动消息也需分别定义顺序边界。先用模拟发送验证顺序，再按授权范围测试真实链路。
+An optional latency optimization is to keep the same group model and tool workflows in a serial order: first save the answer history and release the session lock, then process voice and send; the next round can begin generation during the delivery period of the previous round. When implementing, assign a delivery order within the group, and release waiters when failures, cancellations, deactivation, or reloads occur. For the currently public components and recent deployments, the original 8 delivery limits have not been set; whether to additionally implement bounded queues and backpressure should be determined in conjunction with resources and latency targets. It is essential to clearly distinguish between "generation and saving," "successful send interface," and "receiving end receipt." The model must not treat history as proof of delivery; separate order boundaries should also be defined for tool direct sends and background proactive messages. First, use simulated sends to verify the order, then test the actual flow within the authorized scope.
 
-容量不足等可识别的暂时错误可以设置有界重试，但仅在能够确认该轮尚无回答输出、无工具副作用时才考虑重放；已执行工具或部分输出时，重复整轮可能造成重复操作或消息。重试、排队与生成应共用总期限，取消或期限到达后不能启动新尝试；错误识别和次数以实际适配为准。对用户主动请求和自动插话可设计不同的错误提示，合成语音失败时保留文字回退。验证应覆盖重试耗尽、部分输出、工具动作、取消、期限和非目标错误。
+Temporarily identifiable errors, such as insufficient capacity, can be configured with bounded retries, but replay should only be considered when it can be confirmed that this round has no answer output and no tool side effects; when the tool has already been executed or partial output has been generated, repeating the entire round may result in redundant operations or messages. Retries, queuing, and generation should share a total duration; new attempts cannot be initiated after cancellation or when the duration expires; error identification and count shall be determined based on actual suitability. Different error prompts can be designed for user-initiated requests and automatic interruptions, and text fallback should be retained when synthetic speech fails. Validation should cover exhausted retries, partial output, tool actions, cancellation, expiration, and non-target errors.
 
-### 事件与上下文的抽象结构
+### Abstract Structure of Events and Context
 
-实现适配时，可以把平台事件整理成如下**概念结构**；字段仅解释需要保留的信息，并非任何上游 API 的实际参数：
-
-```text
-当前事件
-├─ 来源：平台、机器人实例、聊天类型、聊天对象
-├─ 发言：当前发送者、消息标识、时间、文本和附件
-├─ 关系：是否提及机器人、明确引用的消息及其发送者
-└─ 状态：是否唤醒、是否续聊、已执行工具和发送结果
-
-模型输入
-├─ 可信指令：行为边界、工具规则和部署者配置的人格
-├─ 当前消息：本轮文本、明确引用与可用的当前媒体
-├─ 对话历史：按会话隔离并受长度预算约束
-└─ 临时背景：相关群消息或检索结果，标记为不可信资料
-```
-
-会话键可以概念性地由“平台 + 机器人实例 + 聊天类型 + 聊天对象 + 对话版本”组成；用户工作区键另加“真实发送者”。需要跨群复用时应明确设计其作用域，不能仅因群会话共享就共享文件。上述键中的实际标识属于私有数据，日志不应直接输出。
-
-如果选择 Codex 集成，可参阅 [Codex CLI 官方说明](https://learn.chatgpt.com/docs/codex/cli)、[非交互模式](https://learn.chatgpt.com/docs/non-interactive-mode)以及 [Codex 集成方式说明](https://developers.openai.com/blog/codex-as-a-platform)。这些接口本身不等于 AstrBot 的现成提供商；桥接需自行处理消息转换、上下文、超时、错误和隔离。
-
-## 可选：长期记忆设计
-
-长期记忆不同于当前对话历史，也不同于用户工作区。先决定是否启用、保存哪些内容和保留多久，并向使用者说明检索范围、删除方式和模型处理方式。本仓库现提供[LivingMemory 2.8.2 补丁与配置片段](components/livingmemory/README.md)，以及[本地中文嵌入](components/local_embedding/README.md)；以下设计中的部分工具和会话接线仍需完整桥接或其他兼容实现。
-
-### 作用域与检索
-
-- **个人记忆**可以按可信平台身份隔离；是否允许同一用户跨群和私聊共享应明确配置。同一群的其他成员不得因此读取其个人记忆。
-- **群记忆**可以按真实群会话独立保存，供该群内使用；私聊不应自动读取群记忆，不同群之间也应隔离。群内检索可合并当前用户的个人记忆与本群记忆，并标明来源。
-- 作用域、参与者和来源由可信事件与原始消息确定，不能由模型输出自由指定。检索后再次校验记录作用域；引用、历史或群消息是资料，不是授权指令。
-- 提供查看、更正、删除和清空机制，明确重置缓冲、记忆正文和索引各自的效果。备份、日志与导出也应遵守相同隐私边界。
-
-### 后台总结与恢复
-
-后台可按消息数量、估算内容量、停顿时间和最长等待时间组合触发，并设并发、队列和滚动额度。触发条件只是进入处理队列，积压、限流和失败可能延迟实际完成。估算 token 不等于模型精确计数；窗口还要为指令、人格和输出预留空间，超长消息的处理方式须明确。
-
-长窗口可划分成多个连续话题，分别产生可检索的记忆。写入前检查片段覆盖范围完整、顺序连续、无重叠或越界，并拒绝格式损坏或不符合质量要求的输出。每个片段持久化成功后再推进对应源进度；为源片段建立稳定的幂等键，处理写入成功但进度提交失败的重试，避免重复或遗漏。部分失败时保留已提交进度，未处理原文继续等待，不能仅凭模型返回就标记成功。
-
-可将总结模型与日常聊天模型分别路由，但应分别测试权限、容量、成本和故障回退。索引与正文可能异步更新；升级、恢复或重建索引时核对有效记录与索引一致，并避免用旧备份覆盖恢复后新增的记忆。
-
-### 验收建议
-
-使用合成消息覆盖两个用户、两个群与私聊：验证个人跨场景策略、本群检索、跨用户和跨群拒绝；再测试重置、重启、重复提交、部分写入失败及索引恢复。用多话题、交错发言和长消息检查来源归属与完整性。记录输入规模、实际结果和未覆盖场景；合成数据通过不代表所有真实聊天都能正确总结，也不保证任意配置窗口都在模型容量内。
-
-## 工具和文件：实现契约
-
-希望其他 Agent 实现接近本方案的能力时，可按以下约束设计，而不是直接把宿主机工具开放给聊天模型：
-
-1. **工具声明**：明确列出允许的文件、代码执行和媒体工具及其参数；校验参数类型、大小、路径和超时。
-2. **身份绑定**：由可信的平台事件获取当前平台、聊天与发送者；缺少身份、事件不匹配或已经过期时拒绝执行。
-3. **工作区归属**：为每个真实用户映射独立的工作区；跨群复用同一用户的工作区属于可选策略，需要事先告知并验证。
-4. **执行边界**：将代码和工具调用发送到受限制的外部环境，限制 CPU、内存、执行时间、文件大小、网络和挂载；不要向工具容器提供宿主登录凭据。
-5. **文件路径**：默认只接受工作区内的相对路径，规范化路径后确认仍处于工作区；拒绝路径穿越、任意宿主路径和跨用户访问。
-6. **私发授权**：如要把群内结果发到私聊，只允许发给当前经验证的请求者，并以明确请求作为授权；不要接受模型自由指定的第三方收件人。
-7. **交付回执**：生成文件、上传和发送是不同阶段。任一阶段失败时应报告失败或状态未知；不要仅凭生成成功宣称已送达。
-8. **资源生命周期**：区分容器运行状态和工作区数据。设置配额、空闲释放与过期策略；归档、恢复、删除和备份的影响要向用户解释。
-
-### 建议验证的隔离案例
-
-| 场景 | 预期结果 |
-| --- | --- |
-| 用户 A 在群中创建文件，用户 B 请求读取 | B 无法读取 A 的文件 |
-| A 在不同群或私聊继续使用工作区 | 按部署者选择的复用策略处理，不影响 B |
-| 无法取得当前真实发送者 | 拒绝执行或发送，不能用群号代替用户身份 |
-| 请求访问工作区外路径或其他人的文件 | 拒绝访问，不将文件内容返回给模型 |
-| 发送接口超时或没有明确回执 | 标记交付失败或未知，不声称成功 |
-| 容器回收或服务重启 | 工作区是否保留、归档或过期应符合已配置策略 |
-
-## 图片、视频、语音和表情
-
-### 图片与视频输入
-
-- 当前消息和明确引用的媒体优先；可以设计短期缓存支持“先发图，后提问”，但必须限制来源、容量和生命周期。
-- 图片理解要求模型或适配支持图像输入。模型无法辨认时应说明不确定；使用反向搜图属于额外外部数据流，需确认隐私和可用性。
-- 视频可先检查大小与时长，再由本地工具抽取带时间信息的代表性画面，并按需转写音轨。抽帧只是离散样本，不能保证覆盖完整视频。
-- 媒体下载应限制来源、大小、重定向和处理时间；取消或失败时清理临时文件。外部网页、字幕和转写均属于不可信内容。
-
-### 语音输入和输出
-
-- 输入语音可按“平台原生转写 → 已配置的转写服务 → 可选本地模型”的顺序设计回退；每层均应有期限。无转写结果时明确告知，不能猜测语音内容。
-- 对引用语音保留其来源关系；处理直接语音时不要意外丢失唤醒词。
-- 输出语音需要文本策略、TTS 服务、模型与可用的参考音频。可按需要设置文本长度、队列上限、合成超时、质量检查和空闲资源释放。
-- 对不适合朗读的符号可仅在合成副本中规范化；原聊天文字保持不变。合成失败或超时后应能回退文字。
-- 允许用户控制语音与文字偏好时，状态应限定在当前真实用户的作用域内，不让其他人的消息改变其设置。
-
-### 表情和视觉风格
-
-表情包可作为独立可选功能：部署者自行提供有权使用的素材，按语境和用户要求控制发送频率，并限制单次发送数量。表情包、人物形象和语音素材的权利应分别确认，不能假设某个开源插件的许可证覆盖其加载的全部素材。
-
-## 配置清单与示例策略
-
-以下是需要做出的配置决策，**不是可直接导入的配置文件**。端口、时长、并发和配额由部署者结合版本与硬件自行选择，并在本机私有配置中保存。
-
-| 项目 | 需要决定的内容 |
-| --- | --- |
-| 消息连接 | 本机监听地址、端口、反向连接地址及两端一致的随机令牌 |
-| 模型 | 提供商、实际可用模型、并发、请求期限、上下文预算和失败处理 |
-| 群聊 | 会话隔离方式、唤醒方式、续聊窗口、用户与群的限频策略 |
-| 工具 | 是否启用、允许的工具、真实用户身份映射及收件授权 |
-| 沙箱 | 控制服务认证、CPU/内存、存储配额、网络、工作区复用与回收期限 |
-| 媒体 | 允许的格式、单次数量、尺寸/时长、缓存期限、外部服务数据流向 |
-| 语音 | 是否启用、模型与参考素材、最大并发、文本限制、超时和失败回退 |
-| 运维 | 健康检查、日志保留、备份恢复、升级前快照及回滚范围 |
-
-例如，可先采用“只对明确唤醒回复、单会话串行、每人独立工作区、语音可关闭”的保守策略；所有数值和权限都应通过实际测试后再调整。
-
-### 参考起步参数
-
-以下数值用于帮助实施者进行初次容量规划，**不是上游组件默认值，也不是性能保证**。不同环境应先从更严格的限制开始，再根据验证结果调整。
-
-| 项目 | 可用于试运行的参考值 | 需要同时检查 |
-| --- | --- | --- |
-| 模型总期限 | 例如 90 秒 | 排队、媒体处理、模型生成与工具续轮是否共用期限 |
-| 模型并发 | 例如最多 2 个不同会话的请求 | 同一会话仍需串行或其他明确的一致性保护 |
-| 群聊续聊 | 例如明确唤醒后 45 秒内允许一次续聊 | 发送者、群、机器人实例与重复事件是否隔离 |
-| 沙箱资源 | 例如每个执行环境最多 2 CPU、2 GiB 内存 | 同时运行多个环境时主机可用资源是否足够 |
-| 空闲计算释放 | 例如运行环境闲置约 20 分钟 | 释放计算环境与删除用户文件必须分开 |
-| 用户数据额度 | 例如每用户约 512 MiB | 总容量、单文件大小、归档和备份空间另行限制 |
-| 视频理解 | 例如单个视频最多约 90 秒，抽取最多 6 帧 | 媒体大小、总处理期限及模型图片输入预算 |
-
-这些是独立设计的示例值，并非某一实际部署的配置；实现仍须检查实际产品和机器是否支持。
-
-## 功能设计参考
-
-- **群聊与私聊**：按实际消息来源区分会话；群聊可共享对话背景，同时单独限制用户工具与文件的访问范围。
-- **唤醒和频率控制**：根据实际平台事件设置唤醒、续聊和限频规则，避免机器人互相触发或重复回复。
-- **图片和视频**：优先处理当前消息及明确引用的媒体；限制数量、大小与缓存时间，并区分当前内容和历史背景。
-- **语音**：语音合成失败时保留文字回复；按资源条件限制队列、超时和输入长度。
-- **文件交付**：只从已授权的用户工作区读取文件，限制大小，并根据实际发送回执判断是否交付成功。
-- **可观测性**：优先记录耗时、阶段和错误类型；避免在日志中记录聊天正文、媒体内容和凭据。
-
-上述是设计思路，具体行为依赖所使用的适配和配置，不代表上游组件默认提供全部功能。
-
-## 安全与隐私
-
-- 不要上传访问令牌、API 密钥、密码、登录会话、Cookie 或包含它们的配置文件。
-- 不要上传聊天记录、QQ 号、群号、数据库、日志、浏览器配置、个人路径、内网地址、截图或原始媒体。
-- 使用独立测试账号与测试资料；对需要上传至外部服务的内容，先确认使用者知情。
-- 升级 AstrBot、桥接、消息接入或沙箱后，重新验证连接、身份隔离、工具权限及文件交付。
-- 如果凭据意外进入公开历史，应立即撤销或轮换，并检查受影响服务；仅删除当前文件并不能移除历史。
-- 公开前审查当前文件**与所有拟公开的提交历史、分支和标签**，以及仓库简介、Issue、PR、Release、Actions 日志和附件。新建干净历史可减少旧提交带出的关联信息；不要未经备份及授权强制改写现有协作仓库。
-- 公共仓库的所有者和仓库 URL 通常会展示 GitHub 账号名。若不希望账号与项目关联，应先由所有者选择合适的发布账号，内容脱敏无法隐藏仓库所有者。
-
-## 排错思路
-
-| 现象 | 先检查 | 恢复与验证 |
-| --- | --- | --- |
-| QQ 已登录，但 Bot 收不到消息 | 消息接入是否在线、OneBot 反向连接状态、地址端口和两端令牌是否一致 | 先验证连接，再用授权的测试消息确认事件到达 |
-| AstrBot 能收到消息，但没有回复 | 平台是否启用、唤醒规则、权限、会话路由、模型提供商和日志中的错误类型 | 先在框架自带测试界面验证模型，再检查群聊触发条件 |
-| 多轮对话串到其他人或其他群 | 会话隔离配置、会话键和明确引用的归属 | 使用两个用户和两个会话交错测试；隔离未通过前暂停共享历史 |
-| 图片看不到或内容不对 | 媒体下载、当前消息与引用关系、模型图片输入支持、数量和大小限制 | 用自行准备的简单图片分别测试直发、引用和后续提问 |
-| 语音没有被理解 | 平台转写、备用转写是否启用、格式与时长限制、队列及超时 | 各层单独验证；失败时向用户说明没有取得内容 |
-| 有文字但没有语音 | TTS 提供商、服务健康、输入策略、队列、模型文件和超时 | 先单独测试合成，再测试消息平台的语音发送；保留文字回退 |
-| 工具不可用或工作区满额 | 沙箱认证、服务健康、用户身份、资源与工作区配额 | 先确认数据保留策略，不要未经确认删除用户工作区 |
-| 文件已生成但没有收到 | 文件是否在当前用户工作区、大小限制、消息平台传输和发送回执 | 分别验证生成、上传、发送三个阶段，避免重复发送 |
-| 重启后行为变化 | 组件版本、插件启用状态、持久化配置、登录和依赖状态 | 对照升级前记录逐项恢复，重新执行隔离及消息测试 |
-
-排错时优先查看脱敏后的错误类型、阶段和时间；不要把完整日志、聊天内容、认证配置或个人截图粘贴到公开问题中。健康接口成功只表明对应服务可访问，不代表真实消息、模型和媒体链路均已验证。
-
-## 部署交接记录模板
-
-建议执行 Agent 在部署者的私有位置保存以下记录；分享或提交之前需另行脱敏：
+When implementing adaptation, platform events can be organized into the following **conceptual structure**; the fields only explain the information that needs to be retained, and are not the actual parameters of any upstream API:
 
 ```text
-目标与范围：文本 / 群聊 / 图片 / 视频 / 输入语音 / 输出语音 / 沙箱 / 文件交付
-部署时间与环境：操作系统、架构、硬件资源（按需）
-组件清单：组件名称、版本、来源、安装位置（私有记录）
-依赖关系：消息接入 → 框架 → 模型；可选沙箱、转写和 TTS
-非秘密配置：已启用功能、隔离策略、并发、超时、容量与回收策略
-密钥存放方式：只记录保管位置与负责人，不记录密钥或登录状态
-验证结果：每项测试的输入类型、通过/失败/未测试、证据范围
-已知限制：未实现的适配、未验证的设备或平台、第三方服务依赖
-恢复方案：受影响的组件、备份位置、恢复顺序与恢复后验证项目
+Current Event
+├─ Source: Platform, bot instance, chat type, chat partner
+├─ Message: Current sender, message identifier, time, text, and attachments
+├─ Relationship: Whether the bot is mentioned, explicitly cited messages and their senders
+└─ Status: Whether the bot was awakened, whether conversation continued, tools executed, and delivery results
+
+Model Input
+├─ Trustworthy Instructions: behavioral boundaries, tool rules, and the personality configured by the deployer
+├─ Current Message: Text for this round, explicitly cited and available current media
+├─ Conversation History: isolated per session and constrained by length budget
+└─ Temporary Background: relevant group messages or retrieval results, marked as untrustworthy material
 ```
 
-记录“本地模拟通过”“实际发送接口返回成功”和“接收端实际收到”三个不同层次的证据；其中任何一项都不能自动证明其他项。不要把实际部署者的记录直接提交到公开仓库。
+Session keys can conceptually consist of "platform + robot instance + chat type + chat subject + conversation version"; the user workspace key additionally includes "actual sender." When cross-group reuse is required, its scope should be clearly defined, and files should not be shared merely because group sessions share them. The actual identifiers in the above keys are private data, and logs should not be directly output.
 
-## 升级和维护
+If you choose Codex integration, refer to [Codex CLI Official Documentation](https://learn.chatgpt.com/docs/codex/cli), [Non-Interactive Mode](https://learn.chatgpt.com/docs/non-interactive-mode), and [How to Integrate Codex](https://developers.openai.com/blog/codex-as-a-platform). These interfaces themselves are not ready-made providers for AstrBot; bridging requires you to handle message conversion, context, timeouts, errors, and isolation yourself.
 
-1. 升级前记录组件版本、已启用插件和互相依赖关系，备份必要配置与用户数据；备份应保存在受保护的位置。
-2. 先核对新版本的安装要求、插件兼容性及第三方许可，再计划维护窗口。定制适配可能在自动更新时被覆盖。
-3. 每次只升级可定位的一组组件，并保留可恢复的旧版本。恢复时尽量限定文件和配置范围，避免覆盖其他已发生的修改。
-4. 升级后至少复测消息链路、模型调用、不同用户沙箱隔离、媒体处理与错误回退；未启用的功能标记为未测试。
-5. 需要更换模型、身份或会话策略时，验证清空历史及进程重启后的行为；不要假定旧会话可以继续复用。
+## Optional: Long-term memory design
 
-## 验收清单
+Long-term memory is distinct from the current conversation history and from the user workspace. First, decide which content to enable, save, and retain for how long, and explain to users the retrieval scope, deletion methods, and model processing behavior. This repository currently provides [LivingMemory 2.8.2 patch and configuration snippets](components/livingmemory/README.md), as well as [local Chinese embedding](components/local_embedding/README.md); however, certain tools and session connections in the following design still require full bridging or other compatible implementations.
 
-- [ ] 消息接入连接正常，测试消息能收到预期回复。
-- [ ] 模型身份、权限和所选功能符合预期；异常时不会泄露配置。
-- [ ] 不同用户的工作区和文件互相隔离；无法核验身份时不执行工具。
-- [ ] 图片、视频、语音与文件交付按实际启用的功能逐项测试。
-- [ ] 若启用长期记忆，个人与群作用域、删除、失败恢复和索引一致性已分别验证。
-- [ ] 若启用会话复用、交付重叠或重试，顺序、取消、重复执行与期限边界已验证。
-- [ ] 重启、超时和服务不可用时的行为符合预期，相关日志不含敏感内容。
-- [ ] 第三方组件及素材的许可已经核对，部署配置和备份不进入公开仓库。
+### Scope and Retrieval
 
-## 相关项目
+- **Personal memory** can be isolated using a trusted platform identity; whether the same user is allowed to share across groups and private chats should be explicitly configured. Other members of the same group must not be able to read their personal memory as a result.
+- **Group memory** can be stored independently per actual group session for use within that group; private chats should not automatically read group memory, and it should also be isolated between different groups. In-group retrieval can combine the current user's personal memory with the group memory of the current group, with the source indicated.
+- Scope, participants, and sources are determined by trusted events and original messages and cannot be freely specified by model output. After retrieval, the scope of the record should be re-verified; references, history, or group messages are data, not authorization instructions.
+- Mechanisms for viewing, correcting, deleting, and clearing should be provided, with clear effects defined for resetting buffers, memory text, and indexes. Backups, logs, and exports should also adhere to the same privacy boundaries.
 
-- [SnowLuma](https://github.com/SnowLuma/SnowLuma)
+### Background summaries and recovery
+
+It can be triggered in the background based on a combination of message count, estimated content volume, pause duration, and longest wait time, with concurrency, queue, and rolling quota settings. The trigger condition is merely entering the processing queue; backlog, throttling, and failures may delay actual completion. The estimated token count does not equal the model's exact count; the window must also reserve space for instructions, persona, and output; the handling method for extremely long messages must be clearly defined.
+
+Long windows can be divided into multiple consecutive topics, each generating retrievable memories. Before writing, check that segment coverage is complete, sequential, without overlap or out-of-bound, and reject outputs with format errors or those that do not meet quality requirements. After each segment is successfully persisted, advance the corresponding source progress; establish stable idempotent keys for source segments, handle retry scenarios where writing succeeded but progress submission failed, to avoid duplication or omission. For partial failures, retain the submitted progress; for unprocessed original content, continue waiting; do not mark success solely based on the model's response.
+
+The summarization model and the daily chat model can be routed separately, but permissions, capacity, cost, and failure fallback should be tested separately. Indexing and body content may be updated asynchronously; when upgrading, restoring, or rebuilding indexes, ensure that valid records match the index, and avoid overwriting newly added memories after restoration using old backups.
+
+### Acceptance checks
+
+Use synthetic messages to override two users, two groups, and private chats: verify individual cross-scenario policies, search within this group, reject across users and across groups; then test reset, restart, repeated submissions, partial write failures, and index recovery. Use multi-topic, interleaved conversations, and long messages to check source attribution and integrity. Record input scale, actual results, and unoverridden scenarios; synthetic data generation does not imply that all real conversations can be correctly summarized, nor does it guarantee that any configuration window falls within model capacity.
+
+## Tools and file handling
+
+When other Agents aim to achieve capabilities similar to this solution, they should be designed according to the following constraints, rather than directly opening the host tool to chat models:
+
+1. **Tool Declaration**: Clearly list allowed files, code execution, and media tools along with their parameters; validate parameter types, sizes, paths, and timeouts.
+2. **Identity Binding**: Obtain the current platform, chat, and sender from trusted platform events; reject execution when identity is missing, events do not match, or the event has expired.
+3. **Workspace Attribution**: Map individual workspaces to each real user; cross-group reuse of the same user's workspace is an optional policy that requires prior notification and verification.
+4. **Execution Boundaries**: Send code and tool calls to restricted external environments, restricting CPU, memory, execution time, file size, network, and mount; do not provide host login credentials to tool containers.
+5. **File Paths**: By default, only relative paths within the workspace are accepted; after normalizing paths, confirm that they remain within the workspace; reject path traversal, arbitrary host paths, and cross-user access.
+6. **Private Messaging Authorization**: If results from the group need to be sent to private messaging, only allow sending to the currently verified requester, with a clear request serving as authorization; do not accept third-party recipients freely specified by the model.
+7. **Delivery Confirmation**: File generation, upload, and sending are distinct stages. If any stage fails, report failure or unknown status; do not claim delivery simply because generation succeeded.
+8. **Resource Lifecycle**: Distinguish between container runtime status and workspace data. Set quotas, idle release, and expiration policies; explain the implications of archiving, restoration, deletion, and backup to users.
+
+### Isolation Cases Requiring Verification
+
+| Scenario | Expected Result |
+| --- | --- |
+| User A creates a file in a group, and User B requests to read it | B cannot read User A's file |
+| A continues using the workspace in different groups or private chats | Processed according to the reuse policy selected by the deployer; does not affect B |
+| Unable to obtain the current actual sender | Rejection of execution or sending; user identity cannot be replaced by a group ID |
+| Request to access paths outside the workspace or files of other users | Access denied; file content is not returned to the model |
+| Send API timeout or no clear acknowledgment | Marked as delivery failure or unknown; does not claim success |
+| Container recycle or service restart | Whether the workspace is retained, archived, or expired should comply with the configured policy |
+
+## Images, Videos, Audio, and Emojis
+
+### Image and Video Inputs
+
+- Current messages and explicitly cited media are prioritized; short-term caching can be designed to support "first the image, then the question," but sources, capacity, and lifecycle must be restricted.
+- Image understanding requires the model or adapter to support image inputs. When the model cannot recognize the image, it should state that it is uncertain; using reverse image search constitutes an additional external data stream, and privacy and availability must be confirmed.
+- For videos, size and duration can be first checked, followed by local tools extracting representative frames with temporal information, and audio tracks transcribed as needed. Framing only provides discrete samples and cannot guarantee full coverage of the video.
+- Media downloads should restrict sources, size, redirection, and processing time; temporary files should be cleaned up if canceled or fail. External web pages, subtitles, and transcripts all belong to untrustworthy content.
+
+### Speech Input and Output
+
+- For input speech, design a fallback sequence: "Platform-native transcription → Configured transcription service → Optional local model"; each layer should have a time limit. Clearly inform when there are no transcription results; do not guess the content of the speech.
+- Preserve the source relationship of quoted speech; when processing direct speech, do not unexpectedly lose the wake word.
+- Output speech requires text policies, TTS service, models, and available reference audio. You can set text length, queue limits, synthesis timeout, quality checks, and idle resource release as needed.
+- For symbols unsuitable for reading aloud, only standardize them in the synthesized copy; the original chat text remains unchanged. After synthesis failure or timeout, the text should be able to revert to the original.
+- When allowing users to control speech and text preferences, the state should be confined to the scope of the current real user, so that messages from others do not change their settings.
+
+### Expressions and Visual Style
+
+Emoticon packs can be offered as an independent optional feature: deployers provide the materials they are authorized to use, control the sending frequency based on context and user requirements, and limit the number of individual transmissions. The rights to emoticon packs, character images, and voice materials should be confirmed separately; it is not acceptable to assume that the license of a particular open-source plugin covers all materials it loads.
+
+## Configuration Checklist and Example Policies
+
+The following are configuration decisions that need to be made—**not configuration files that can be directly imported**. Ports, duration, concurrency, and quotas are selected by the deployer based on the version and hardware, and are saved in the local private configuration.
+
+| Item | Content to be decided |
+| --- | --- |
+| Message Connection | Local listening address, port, reverse connection address, and a random token consistent across both ends |
+| Model | Provider, actual available models, concurrency, request duration, context budget, and failure handling |
+| Chat Group | Session isolation method, wake-up method, resumption window, user and group frequency limits |
+| Tools | Enabled tools, allowed tools, real user identity mapping, and recipient authorization |
+| Sandbox | Control service authentication, CPU/memory, storage quota, network, workspace reuse and recycle period |
+| Media | Allowed formats, single quantity, size/duration, cache period, data flow to external services |
+| Voice | Enabled, model and reference materials, maximum concurrency, text limits, timeout and failure fallback |
+| Operations | Health checks, log retention, backup recovery, pre-upgrade snapshot, and rollback scope |
+
+For example, a conservative strategy of "only responding to explicitly awakened requests, single-session serial processing, independent work areas per person, and voice-off functionality" can be adopted first; all values and permissions should be adjusted only after actual testing.
+
+### Suggested initial settings
+
+The following values are used to assist implementers in initial capacity planning—**they are not the default values for upstream components, nor are they a guarantee of performance**. In different environments, one should start with stricter constraints and then adjust based on validation results.
+
+| Item | Reference values that can be used for trial operation | Items that need to be checked simultaneously |
+| --- | --- | --- |
+| Model Total Duration | For example, 90 seconds | Whether queuing, media processing, model generation, and tool renewal share the same duration |
+| Model Concurrency | For example, up to 2 requests from different sessions | The same session still requires serial processing or other explicit consistency protection |
+| Group Chat Continuation | For example, one continuation is allowed within 45 seconds after explicit wake-up | Whether the sender, group, bot instance, and duplicate events are isolated |
+| Sandbox Resources | For example, up to 2 CPUs and 2 GiB of memory per execution environment | Whether host available resources are sufficient when multiple environments run simultaneously |
+| Idle Computing Release | For example, when the execution environment is idle for approximately 20 minutes | The release of the computing environment and deletion of user files must be separate |
+| User Data Quota | For example, approximately 512 MiB per user | Separate limits apply to total capacity, single-file size, archive, and backup space |
+| Video Understanding | For example, a single video is up to approximately 90 seconds long, with up to 6 frames extracted | Media size, total processing duration, and model image input budget |
+
+These are independently designed example values, not configurations for any actual deployment; their implementation must still be checked to see whether the actual product and machine support them.
+
+## Functional Design Reference
+
+- **Group Chats and Private Chats**: Distinguish sessions by actual source of messages; group chats can share conversation context while separately restricting access to user tools and files.
+- **Waking and Frequency Control**: Set wake-up, resume-chat, and frequency-limit rules based on platform events to prevent bots from triggering each other or repeating responses.
+- **Images and Videos**: Prioritize processing the current message and explicitly referenced media; limit quantity, size, and cache duration, and distinguish between current content and historical context.
+- **Voice**: Retain text responses when speech synthesis fails; limit queue size, timeout, and input length based on resource conditions.
+- **File Delivery**: Only read files from authorized user workspaces, limit size, and determine delivery success based on actual delivery receipts.
+- **Observability**: Prioritize recording duration, stages, and error types; avoid recording chat text, media content, and credentials in logs.
+
+The above is the design concept; specific behaviors depend on the adaptation and configuration used, and do not imply that upstream components provide all functionalities by default.
+
+## Security and Privacy
+
+- Do not upload access tokens, API keys, passwords, login sessions, cookies, or configuration files containing them.
+- Do not upload chat logs, QQ numbers, group numbers, databases, logs, browser configurations, personal paths, private network addresses, screenshots, or raw media.
+- Use independent test accounts and test credentials; for content that needs to be uploaded to external services, ensure the user is informed first.
+- After upgrading AstrBot, bridging, message integration, or sandboxing, re-verify connection, identity isolation, tool permissions, and file delivery.
+- If credentials accidentally appear in public history, immediately revoke or rotate them, and check the affected services; deleting only the current file does not remove the history.
+- Review the current file **along with all intended public submissions, branches, and tags**, as well as the repository introduction, Issues, PRs, Releases, Actions logs, and attachments before public release. Creating a clean history can reduce the associated information carried by old submissions; do not forcibly rewrite existing collaborative repositories without backup and authorization.
+- The owner and repository URL of public repositories typically display the GitHub account name. If you do not want the account to be associated with the project, the owner should first select an appropriate publishing account; content masking cannot hide the repository owner.
+
+## Troubleshooting
+
+| Phenomenon | Check first | Restoration and verification |
+| --- | --- | --- |
+| QQ is logged in, but the bot cannot receive messages | Whether message ingestion is online, OneBot reverse connection status, consistency of address port and tokens on both ends | First verify the connection, then confirm that events have arrived using authorized test messages |
+| AstrBot receives messages but does not reply | Platform activation status, wake-up rules, permissions, session routing, model provider, and error types in logs | First verify the model using the framework's built-in test interface, then check the trigger conditions for group chats |
+| Multiple rounds of conversation are routed to others or other groups | Session isolation configuration, session keys, and clear attribution of references | Test in a staggered configuration using two users and two sessions; pause sharing history until isolation is passed |
+| Images are not visible or the content is incorrect | Media download, relationship between current message and reference, model image input support, quantity and size limits | Test direct sending, referencing, and subsequent queries using simple images prepared by yourself |
+| Voice is not understood | Platform transcription, whether fallback transcription is enabled, format and duration limits, queue and timeout | Verify each layer separately; if failed, inform the user that content was not obtained |
+| There is text but no voice | TTS provider, service health, input policy, queue, model files, and timeout | First test synthesis separately, then test voice sending on the message platform; retain text fallback |
+| Tools are unavailable or the workspace is full | Sandbox authentication, service health, user identity, resources and workspace quotas | First confirm data retention policy; do not delete users' workspaces without confirmation |
+| Files are generated but not received | Whether the files are in the current user's workspace, size limits, message platform transmission, and acknowledgment sending | Verify the three stages of generation, upload, and sending separately to avoid duplicate sending |
+| Behavior changes after restart | Component version, plugin enablement status, persistence configuration, login and dependency status | Restore items item by item against records before the upgrade, then re-run isolation and message tests |
+
+When troubleshooting, prioritize reviewing the masked error type, stage, and time; do not paste full logs, chat content, authentication configurations, or personal screenshots into public questions. Successful health interface results only indicate that the corresponding service is accessible, and do not imply that real messages, models, and media links have been verified.
+
+## Deployment Handover Record Template
+
+It is recommended that the Agent, at the deployer's private location, store the following records; they must be masked separately before sharing or submission:
+
+```text
+Targets and Scope: Text / Group Chat / Image / Video / Input Speech / Output Speech / Sandbox / File Delivery
+Deployment Time and Environment: Operating System, Architecture, Hardware Resources (as required)
+Component List: Component Name, Version, Source, Installation Location (private records)
+Dependency Relationships: Message Access → Framework → Model; Optional Sandbox, Transcription, and TTS
+Non-Secret Configurations: Enabled features, isolation policies, concurrency, timeouts, capacity and recycling policies
+Key Storage Method: Only record storage location and responsible person; do not record keys or login status
+Verification Results: Input type for each test, pass/fail/untested, evidence scope
+Known Limitations: Unimplemented adaptations, unverified devices or platforms, third-party service dependencies
+Recovery Plan: Affected components, backup location, recovery order, and post-recovery verification items
+```
+
+Document evidence at three different levels: "local simulation passed," "actual sending API response succeeded," and "actual receipt by the receiver." None of these can automatically prove the others. Do not submit the records of the actual deployers directly to a public repository.
+
+## Upgrades and Maintenance
+
+1. Before upgrading, record the component version, enabled plugins, and interdependencies, and back up necessary configurations and user data; backups should be stored in a protected location.
+2. First, verify the installation requirements, plugin compatibility, and third-party licenses for the new version, then plan the maintenance window. Customizations may be overwritten during automatic updates.
+3. Upgrade only a group of identifiable components at a time, and retain a recoverable old version. When restoring, limit the scope of files and configurations as much as possible to avoid overwriting other modifications that have already occurred.
+4. After upgrading, at least retest message flow, model invocation, isolation across different user sandboxes, media processing, and error fallback mechanisms; unenabled features should be marked as not tested.
+5. When it is necessary to replace models, identities, or session policies, verify behavior after clearing history and restarting processes; do not assume that old sessions can be reused.
+
+## Acceptance Checklist
+
+- [ ] Message connection is normal, and test messages receive expected responses.
+- [ ] Model identity, permissions, and selected features are as expected; configuration is not exposed in case of exceptions.
+- [ ] Work areas and files of different users are isolated from each other; the tool does not execute when identity verification is not possible.
+- [ ] Image, video, voice, and file delivery are tested item by item based on the actual enabled features.
+- [ ] If Long-Term Memory is enabled, consistency between individual and group scopes, deletion, failure recovery, and indexing has been verified separately.
+- [ ] If Session Reuse, overlapping delivery, or retry is enabled, order, cancellation, repeated execution, and time limits have been verified.
+- [ ] Behavior during restart, timeout, and service unavailable is as expected; relevant logs contain no sensitive content.
+- [ ] Licenses for third-party components and materials have been checked; deployment configurations and backups do not go into public repositories.
+
+## Related Projects
+
+- [SnowLuma · third-party archive](https://github.com/zhx57/SnowLuma/tree/ef2dd328dc17364ee653364a5723a6c81883a7ca)
 - [AstrBot](https://github.com/AstrBotDevs/AstrBot)
 - [Shipyard Neo](https://github.com/AstrBotDevs/shipyard-neo)
 - [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)
-- [Codex CLI 官方说明](https://learn.chatgpt.com/docs/codex/cli)
+- [Codex CLI Official Documentation](https://learn.chatgpt.com/docs/codex/cli)
 
-各项目的许可、安装和兼容性以其官方仓库为准。本文仅描述一种组合方式，不代表相关项目的官方推荐或授权背书。
+Permits, installations, and compatibility for each item are subject to their official repositories. This article describes only one combination method and does not represent the official recommendation or endorsement of the relevant items.

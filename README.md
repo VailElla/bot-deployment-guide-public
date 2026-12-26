@@ -1,5 +1,6 @@
 <p align="center">
-  <strong>English</strong> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="./README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="./README.ko.md">한국어</a>
+  <strong>English</strong> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a> &nbsp;·&nbsp; <a href="./README.zh-TW.md">繁體中文</a> &nbsp;·&nbsp; <a href="./README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="./README.ko.md">한국어</a><br>
+  <a href="./README.es.md">Español</a> &nbsp;·&nbsp; <a href="./README.fr.md">Français</a> &nbsp;·&nbsp; <a href="./README.de.md">Deutsch</a> &nbsp;·&nbsp; <a href="./README.ru.md">Русский</a> &nbsp;·&nbsp; <a href="./README.pt-BR.md">Português</a>
 </p>
 
 # Deploying a QQ bot on Windows
@@ -358,7 +359,7 @@ At least verify before import:
 ##### Stage 3: WebUI Data Preprocessing
 
 1. In the WebUI training workflow, select the version, fill in the experiment name, and specify the training `.list` and audio root directory; specify the pre-trained model directory and GPU that match this version. The experiment name should use a generic name without personal information.
-2. Execute text tokenization and feature extraction, speech self-supervised feature extraction, and semantic token extraction in the order shown on the interface; some versions offer a "three-click" feature. Verify using the interface logs and current code; do not assume that the button names for old versions guarantee compatibility with all versions.
+2. Execute text tokenization and feature extraction, speech self-supervised feature extraction, and semantic token extraction in the order shown on the interface; some versions let you run all three steps with one click. Verify using the interface logs and current code; do not assume that the button names for old versions guarantee compatibility with all versions.
 3. Wait for each step to complete, and check for error and skipped records. Taking the current upstream implementation as an example, the experiment output may contain files or slices such as `2-name2text` text, `3-bert`, `4-cnhubert`, `5-wav32k`, and `6-name2semantic`; differences may exist depending on the version. For related implementations, see [upstream WebUI](https://github.com/RVC-Boss/GPT-SoVITS/blob/main/webui.py).
 4. Check whether each actual training sample contains the text, audio, and semantic features required by this version, and confirm that there are no empty files or incorrect old caches. Whether BERT or other features are needed for non-Chinese data depends on the specific version and language, and cannot be determined uniformly based on the number of Chinese directories.
 5. After changing the training list, audio, annotations, model version, or preprocessing dependencies, use the new experiment directory, or first verify, using the rules for this version, whether the cache remains valid; do not directly treat the features of old data as the results of new data.
